@@ -1,7 +1,7 @@
 package app
 
 import (
-	"drunk-order/internal/config"
+	"drunk-order/config"
 	"net/http"
 )
 
