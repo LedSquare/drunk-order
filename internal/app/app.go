@@ -9,3 +9,7 @@ type App struct {
 	cfg        config.Config
 	httpServer *http.Server
 }
+
+func Run() {
+
+}
