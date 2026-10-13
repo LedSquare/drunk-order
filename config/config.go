@@ -1,24 +1,36 @@
 package config
 
 import (
+	"errors"
+	"net/url"
+	"strconv"
 	"sync"
 	"time"
 
 	"github.com/caarlos0/env/v11"
+	"github.com/joho/godotenv"
 )
 
 type Config struct {
 	App      AppConfig    `envPrefix:"APP_"`
+	Log      LogConfig    `envPrefix:"LOG_"`
 	Locale   LocaleConfig `envPrefix:"LOCALE_"`
 	HTTP     HTTPConfig   `envPrefix:"HTTP_"`
 	Database DBConfig     `envPrefix:"DB_"`
 }
 
 type AppConfig struct {
-	Name     string `env:"NAME"     envDefault:"DrunkAndOrder"`
-	Env      string `env:"ENV"      envDefault:"dev"`
-	Debug    bool   `env:"DEBUG"    envDefault:"false"`
-	LogLevel string `env:"LOG_LEVEL" envDefault:"debug"`
+	Name  string `env:"NAME"     envDefault:"DrunkAndOrder"`
+	Env   string `env:"ENV"      envDefault:"dev"`
+	Debug bool   `env:"DEBUG"    envDefault:"false"`
+}
+
+type LogConfig struct {
+	LogLevel     string `env:"LEVEL" envDefault:"debug"`
+	Channel      string `env:"CHANNEL" envDefault:"stdout"`
+	ErrorChannel string `env:"ERROR_CHANNEL" envDefault:"stderr"`
+	Source       bool   `env:"SOURCE" envDefault:"true"`
+	Format       string `env:"FORMAT" envDefault:"json"`
 }
 
 type LocaleConfig struct {
@@ -55,8 +67,31 @@ var (
 
 func Load() (Config, error) {
 	once.Do(func() {
-		loadErr = env.Parse(cfg)
+		var errs []error
+		if err := godotenv.Load("../.env"); err != nil {
+			errs = append(errs, err)
+		}
+		if err := errors.Join(env.Parse(&cfg)); err != nil {
+			errs = append(errs, err)
+		}
+
+		loadErr = errors.Join(errs...)
 	})
 
-	return cfg, nil
+	return cfg, loadErr
+}
+
+func (c DBConfig) PgsqlDSN() string {
+	u := &url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(c.User, c.Password),
+		Host:   c.Host + ":" + strconv.Itoa(c.Port),
+		Path:   c.Name,
+	}
+
+	q := u.Query()
+	q.Set("sslmode", c.SSLMode)
+	u.RawQuery = q.Encode()
+
+	return u.String()
 }

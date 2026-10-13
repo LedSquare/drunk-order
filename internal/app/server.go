@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-func NewServer(cfg config.HTTPConfig, handler http.Handler) *http.Server {
+func newServer(cfg config.HTTPConfig, handler http.Handler) *http.Server {
 	return &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
 		Handler:           handler,

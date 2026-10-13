@@ -6,13 +6,7 @@ import (
 )
 
 func main() {
-	handler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level:     slog.LevelDebug,
-		AddSource: true,
-	})
-	slog.SetDefault(
-		slog.New(handler),
-	)
-
-	slog.Debug("OK (function)", slog.String("attr", "value"))
+	h := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{})
+	l := slog.New(h)
+	slog.SetDefault(l)
 }

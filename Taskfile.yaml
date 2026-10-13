@@ -1,18 +1,30 @@
-version: '3'
+version: "3"
 
 # Глобальные переменные проекта
 vars:
-  GO_VERSION: '1.25'
-  GOLANGCI_LINT_VERSION: 'v2.8.0'
-  GCI_VERSION: 'v0.13.7'
-  GOFUMPT_VERSION: 'v0.9.2'
+  GO_VERSION: "1.25"
+  GOLANGCI_LINT_VERSION: "v2.8.0"
+  GCI_VERSION: "v0.13.7"
+  GOFUMPT_VERSION: "v0.9.2"
 
-  BIN_DIR: '{{.ROOT_DIR}}/bin'
-  GOLANGCI_LINT: '{{.BIN_DIR}}/golangci-lint'
-  GCI: '{{.BIN_DIR}}/gci'
-  GOFUMPT: '{{.BIN_DIR}}/gofumpt'
+  BIN_DIR: "{{.ROOT_DIR}}/bin"
+  GOLANGCI_LINT: "{{.BIN_DIR}}/golangci-lint"
+  GCI: "{{.BIN_DIR}}/gci"
+  GOFUMPT: "{{.BIN_DIR}}/gofumpt"
 
 tasks:
+  env-dev:
+    desc: "Копирует env из .dev расширения"
+    silent: true
+    cmds:
+      - "cp ./.env.dev ./.env"
+      - "echo Скопировано"
+  env-prod:
+    desc: "Копирует env из .prod расширения"
+    silent: true
+    cmds:
+      - "cp ./.env.prod ./.env"
+      - "echo Скопировано"
   install-formatters:
     desc: "Устанавливает форматтеры gci и gofumpt в ./bin"
     cmds:
@@ -31,7 +43,7 @@ tasks:
 
   format:
     desc: "Форматирует весь проект gofumpt + gci"
-    deps: [ install-formatters ]
+    deps: [install-formatters]
     cmds:
       - |
         echo "🧼 Форматируем через gofumpt ..."
@@ -54,9 +66,9 @@ tasks:
 
   lint:
     desc: "Запускает golangci-lint для всех модулей"
-    deps: [ install-golangci-lint ]
+    deps: [install-golangci-lint]
     cmds:
-      - '{{.GOLANGCI_LINT}} run ./... --config=.golangci.yml'
+      - "{{.GOLANGCI_LINT}} run ./... --config=.golangci.yml"
 
   tests:
     desc: "Запускает все тесты"

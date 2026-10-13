@@ -15,26 +15,33 @@ const (
 	ErrorFromLevel slog.Level = slog.LevelError
 )
 
-// low - Уровень логгирования ниже порога
-// high - Уровень логгирования который равен или выше указанного
+// main - Уровень логгирования ниже порога
+// err - Уровень логгирования который равен или выше указанного
 type dualHandler struct {
 	main slog.Handler
 	err  slog.Handler
 }
 
-func NewDualHandler(cfg Config) (*dualHandler, error) {
-	lh, err := newHandlerByChannel(cfg.Channel, cfg)
+func NewDualHandler(cfg config) (*dualHandler, []io.Closer, error) {
+	mh, mc, err := newHandlerByChannel(cfg.Channel, cfg)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	hh, err := newHandlerByChannel(cfg.ErrorChannel, cfg)
+	eh, ec, err := newHandlerByChannel(cfg.ErrorChannel, cfg)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+
+	cs := make([]io.Closer, 0, 2)
+	cs = append(cs, mc)
+	cs = append(cs, ec)
+
 	return &dualHandler{
-		main: lh,
-		err:  hh,
-	}, nil
+			main: mh,
+			err:  eh,
+		},
+		cs,
+		nil
 }
 
 // ----------
@@ -75,22 +82,27 @@ func (h *dualHandler) WithGroup(name string) slog.Handler {
 // ----------
 // Внутренние методы
 // ----------
-func newHandlerByChannel(out OutputType, cfg Config) (slog.Handler, error) {
+func newHandlerByChannel(out OutputType, cfg config) (slog.Handler, io.Closer, error) {
 	opts := slog.HandlerOptions{
 		AddSource: cfg.AddSource,
 		Level:     cfg.Level,
 	}
 	w, err := resolverWriter(out)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	h, err := resolveSlogHandler(cfg.Format, w, opts)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return h, nil
+	// если writer реализует интерфейс closer, тогда возвращаем его
+	if c, ok := w.(io.Closer); ok {
+		return h, c, nil
+	}
+
+	return h, nil, nil
 }
 
 func resolverWriter(out OutputType) (io.Writer, error) {
@@ -114,7 +126,7 @@ func openFile() (io.Writer, error) {
 	}
 
 	filename := time.Now().Format("2006_01_02") + ".log"
-	path := filepath.Join(filename)
+	path := filepath.Join(FileOutputPath, filename)
 
 	f, err := os.OpenFile(
 		path,
@@ -137,6 +149,6 @@ func resolveSlogHandler(format Format, w io.Writer, opts slog.HandlerOptions) (s
 	return slog.NewJSONHandler(w, &opts), nil
 }
 
-// func newStdoutHandler(cfg Config) (*slog.Handler, error) {
+// func newStdoutHandler(cfg config) (*slog.Handler, error) {
 
 // }
