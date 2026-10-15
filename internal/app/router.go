@@ -9,6 +9,7 @@ func baseRouter() chi.Router {
 
 	r.Use(requestIDMiddleware)
 	r.Use(loggerMiddleware(nil))
+	r.Use(recoverMiddleware)
 
 	return r
 }

@@ -5,6 +5,7 @@ import (
 	"drunk-order/pkg/logger"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"time"
 	"uuid"
 )
@@ -59,4 +60,24 @@ func loggerMiddleware(factory logger.Factory) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
+}
+
+func recoverMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				// Логируем панику со стеком.
+				slog.Error("panic recovered",
+					"err", rec,
+					"method", r.Method,
+					"path", r.URL.Path,
+					"stack", string(debug.Stack()),
+				)
+
+				w.WriteHeader(http.StatusInternalServerError)
+			}
+		}()
+
+		next.ServeHTTP(w, r)
+	})
 }
