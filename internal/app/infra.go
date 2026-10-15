@@ -17,6 +17,7 @@ type infrastructure struct {
 	// db     *sql.DB
 	pgx       *pgxpool.Pool
 	appLogger *logger.Logger
+	cfg       config.Config
 }
 
 func newInfra(ctx context.Context, cfg config.Config) (*infrastructure, error) {
@@ -48,5 +49,6 @@ func newInfra(ctx context.Context, cfg config.Config) (*infrastructure, error) {
 	return &infrastructure{
 		pgx:       pool,
 		appLogger: l,
+		cfg:       cfg,
 	}, nil
 }

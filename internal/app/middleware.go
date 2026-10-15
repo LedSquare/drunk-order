@@ -13,7 +13,7 @@ const HeaderRequestID = "X-Request-ID"
 
 type ctxKeyRequestID struct{}
 
-func RequestIDMiddleware(next http.Handler) http.Handler {
+func requestIDMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reqID := r.Header.Get(HeaderRequestID)
 		if reqID == "" {
@@ -27,7 +27,7 @@ func RequestIDMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func LoggerMiddleware(factory logger.Factory) func(http.Handler) http.Handler {
+func loggerMiddleware(factory logger.Factory) func(http.Handler) http.Handler {
 	if factory == nil {
 		factory = func(r *http.Request) (logger.LogCtx, error) {
 			return &logger.BaseCtx{
