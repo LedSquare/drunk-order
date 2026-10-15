@@ -29,8 +29,8 @@ type LogConfig struct {
 	LogLevel     string `env:"LEVEL" envDefault:"debug"`
 	Channel      string `env:"CHANNEL" envDefault:"stdout"`
 	ErrorChannel string `env:"ERROR_CHANNEL" envDefault:"stderr"`
-	Source       bool   `env:"SOURCE" envDefault:"true"`
-	Format       string `env:"FORMAT" envDefault:"json"`
+	Source       bool   `env:"SOURCE" envDefault:"false"`
+	Format       string `env:"FORMAT" envDefault:"text"`
 }
 
 type LocaleConfig struct {
@@ -68,7 +68,7 @@ var (
 func Load() (Config, error) {
 	once.Do(func() {
 		var errs []error
-		if err := godotenv.Load("../.env"); err != nil {
+		if err := godotenv.Load(".env"); err != nil {
 			errs = append(errs, err)
 		}
 		if err := errors.Join(env.Parse(&cfg)); err != nil {

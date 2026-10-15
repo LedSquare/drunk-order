@@ -97,9 +97,12 @@ func newHandlerByChannel(out OutputType, cfg config) (slog.Handler, io.Closer, e
 		return nil, nil, err
 	}
 
-	// если writer реализует интерфейс closer, тогда возвращаем его
-	if c, ok := w.(io.Closer); ok {
-		return h, c, nil
+	// Отдаём только при использовании output=file,
+	// иначе невозможно ничего записать в stdout после shutdown
+	if out == OutputFile {
+		if c, ok := w.(io.Closer); ok {
+			return h, c, nil
+		}
 	}
 
 	return h, nil, nil
@@ -148,7 +151,3 @@ func resolveSlogHandler(format Format, w io.Writer, opts slog.HandlerOptions) (s
 
 	return slog.NewJSONHandler(w, &opts), nil
 }
-
-// func newStdoutHandler(cfg config) (*slog.Handler, error) {
-
-// }

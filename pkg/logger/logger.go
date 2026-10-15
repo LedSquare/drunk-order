@@ -3,6 +3,7 @@ package logger
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -11,10 +12,6 @@ import (
 type Logger struct {
 	*slog.Logger
 	closers []io.Closer
-}
-
-type ErrLogCreation struct {
-	error
 }
 
 type OutputType string
@@ -32,10 +29,10 @@ const (
 	FileOutputPath = "storage/logs/"
 )
 
-func NewLogger(cfg config) (*Logger, *ErrLogCreation) {
+func NewLogger(cfg config) (*Logger, error) {
 	dh, cs, err := NewDualHandler(cfg)
 	if err != nil {
-		return nil, &ErrLogCreation{error: err}
+		return nil, fmt.Errorf("logger: %w", err)
 	}
 
 	l := slog.New(dh)
@@ -50,10 +47,6 @@ func (l *Logger) Close() error {
 				errs = append(errs, err)
 			}
 		}
-	}
-
-	if len(errs) == 0 {
-		return nil
 	}
 
 	return errors.Join(errs...)
