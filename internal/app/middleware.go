@@ -6,13 +6,35 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 	"uuid"
 )
 
-const HeaderRequestID = "X-Request-ID"
+const (
+	HeaderRequestID     = "X-Request-ID"
+	HeaderXForwardedFor = "X-Forwarded-For"
+)
 
+type ctxKeyRealIP struct{}
 type ctxKeyRequestID struct{}
+
+func realIPMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var ip string
+		if xff := r.Header.Get(HeaderXForwardedFor); xff != "" {
+			ips := strings.Split(xff, ",")
+			ip = strings.TrimSpace(ips[0])
+		}
+
+		if ip == "" {
+			ip = r.RemoteAddr
+		}
+
+		ctx := context.WithValue(r.Context(), ctxKeyRealIP{}, ip)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
 
 func requestIDMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

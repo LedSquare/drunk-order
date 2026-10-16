@@ -12,11 +12,12 @@ import (
 )
 
 type Config struct {
-	App      AppConfig    `envPrefix:"APP_"`
-	Log      LogConfig    `envPrefix:"LOG_"`
-	Locale   LocaleConfig `envPrefix:"LOCALE_"`
-	HTTP     HTTPConfig   `envPrefix:"HTTP_"`
-	Database DBConfig     `envPrefix:"DB_"`
+	App              AppConfig    `envPrefix:"APP_"`
+	Log              LogConfig    `envPrefix:"LOG_"`
+	Locale           LocaleConfig `envPrefix:"LOCALE_"`
+	HTTP             HTTPConfig   `envPrefix:"HTTP_"`
+	Database         DBConfig     `envPrefix:"DB_"`
+	CloseAppTimeoutS int          `env:"CLOSE_APP_TIMEOUT_S" envDefault:"15"`
 }
 
 type AppConfig struct {

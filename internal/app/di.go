@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -16,6 +18,9 @@ type container struct {
 type DomainContainer interface {
 	Name() string
 	Routes() RouteRegistar
+	Provider() DomainFactory
+	// Мягкое прекращение работы
+	Close(ctx context.Context) error
 }
 
 // Функция для создания доменного контейнера
@@ -28,7 +33,7 @@ type RouteRegistar = func(r chi.Router)
 
 var domainFactory = []DomainFactory{
 	// Добавлять колбэки сюда <-
-	// userDomain.New
+	// userDomain.Provider()
 }
 
 func newContainer(ctx context.Context, infra *infrastructure, r chi.Router) (*container, error) {
@@ -46,11 +51,36 @@ func (c *container) buildDomains() error {
 }
 
 func (c *container) Close() error {
+	var errs []error
+	if err := c.closeDomains(); err != nil {
+		errs = append(errs, err)
+	}
+
 	c.infra.pgx.Close()
 
 	if err := c.infra.appLogger.Close(); err != nil {
-		return err
+		errs = append(errs, err)
 	}
 
-	return nil
+	return errors.Join(errs...)
+}
+
+func (c *container) closeDomains() error {
+	if len(c.domains) == 0 {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(
+		c.ctx,
+		time.Duration(c.infra.cfg.CloseAppTimeoutS)*time.Second,
+	)
+	defer cancel()
+
+	var errs []error
+	for _, dc := range c.domains {
+		if err := dc.Close(ctx); err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return errors.Join(errs...)
 }
