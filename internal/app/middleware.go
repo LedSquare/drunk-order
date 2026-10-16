@@ -75,6 +75,7 @@ func recoverMiddleware(next http.Handler) http.Handler {
 				)
 
 				w.WriteHeader(http.StatusInternalServerError)
+				http.Error(w, "Oops, some problem", http.StatusInternalServerError)
 			}
 		}()
 
