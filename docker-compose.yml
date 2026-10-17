@@ -1,0 +1,78 @@
+name: ${APP_NAME}
+services:
+  api:
+    container_name: ${APP_NAME}-api
+    build:
+      context: ./
+      dockerfile: ./docker/go/Dockerfile
+      target: dev
+    image: ${APP_NAME}/api:0.1
+    ports:
+      - 8080:8080
+    volumes:
+      - ./src:/app
+      - ./.air.toml:/app/.air.toml:ro
+    depends_on:
+      - db
+      - kafka
+    restart: unless-stopped
+    networks:
+      - drunk-net
+
+  db:
+    container_name: ${APP_NAME}-db
+    image: postgres:16
+    volumes:
+      - pgdata:/var/lib/postgres/data
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:-drunkpass}
+      POSTGRES_DB: ${DB_NAME:-drunkdb}
+    networks:
+      - drunk-net
+
+  kafka:
+    container_name: ${APP_NAME}-kafka
+    image: apache/kafka:3.9.0
+    ports:
+      # 9092 — для доступа с хоста
+      - 9092:9092
+    environment:
+      # --- KRaft-режим (без Zookeeper) ---
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Автосоздание топиков (dev)
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - drunk-net
+
+volumes:
+  pgdata:
+  kafkadata:
+
+networks:
+  drunk-net:
+    driver: bridge
+    external: true

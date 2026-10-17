@@ -1,5 +1,5 @@
 # DRUNK & ORDER
-Архитектура: `./docs/code-arch.md`<br>
+Архитектура: `./src/docs/code-arch.md`<br>
 
 
 
