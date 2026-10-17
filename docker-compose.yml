@@ -31,6 +31,20 @@ services:
     networks:
       - drunk-net
 
+  kafka-ui:
+    container_name: ${APP_NAME}-kafka-ui
+    image: provectuslabs/kafka-ui:latest
+    ports:
+      - "8081:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      - kafka
+    networks:
+      - drunk-net
+    restart: unless-stopped
+
   kafka:
     container_name: ${APP_NAME}-kafka
     image: apache/kafka:3.9.0
