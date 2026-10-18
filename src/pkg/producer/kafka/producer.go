@@ -1,4 +1,4 @@
-package producer
+package kafkaproducer
 
 import (
 	"context"
@@ -13,7 +13,7 @@ type Producer struct {
 }
 
 var (
-	pkgBrokers = []string{"localhost:9092"}
+	pkgBrokers = []string{"kafka:9092"}
 )
 
 func NewConfig() *sarama.Config {
