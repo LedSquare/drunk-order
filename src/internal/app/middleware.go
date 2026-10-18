@@ -16,7 +16,7 @@ const (
 	HeaderXForwardedFor = "X-Forwarded-For"
 )
 
-type ctxKeyRealIP struct{}
+type CtxKeyRealIP struct{}
 type ctxKeyRequestID struct{}
 
 func realIPMiddleware(next http.Handler) http.Handler {
@@ -31,7 +31,7 @@ func realIPMiddleware(next http.Handler) http.Handler {
 			ip = r.RemoteAddr
 		}
 
-		ctx := context.WithValue(r.Context(), ctxKeyRealIP{}, ip)
+		ctx := context.WithValue(r.Context(), CtxKeyRealIP{}, ip)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

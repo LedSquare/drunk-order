@@ -21,4 +21,5 @@ func main() {
 	}
 
 	tmpLog.Info("app stopped gracefully")
+	os.Exit(0)
 }
