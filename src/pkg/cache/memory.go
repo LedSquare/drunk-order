@@ -72,12 +72,6 @@ func (c *InMemory[K, V]) Get(ctx context.Context, key K) (V, bool) {
 	return v.value, true
 }
 
-func (c *InMemory[K, V]) GetOrLoad(ctx context.Context, key K, ttl time.Duration, loader func(context.Context) (V, error)) (V, error) {
-	// TODO: implement GetOrLoad
-	var zero V
-	return zero, nil
-}
-
 func (c *InMemory[K, V]) Has(ctx context.Context, key K) bool {
 	_, ok := c.Get(ctx, key)
 	return ok
