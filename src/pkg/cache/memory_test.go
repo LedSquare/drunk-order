@@ -131,6 +131,137 @@ func TestInMemory_Set(t *testing.T) {
 	})
 }
 
+func TestInMemory_Delete(t *testing.T) {
+	ctx := context.Background()
+	key := "key"
+	value := "value"
+
+	t.Run("ok---delete existing key", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		require.True(t, c.Set(ctx, key, value, time.Minute))
+		require.True(t, c.Delete(ctx, key))
+
+		_, ok := c.Get(ctx, key)
+		assert.False(t, ok)
+	})
+
+	t.Run("ok---delete missing key returns true", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		// Текущее поведение: Delete несуществующего ключа → true.
+		assert.True(t, c.Delete(ctx, "missing"))
+	})
+
+	t.Run("ok---delete does not affect other keys", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		require.True(t, c.Set(ctx, "a", 1, time.Minute))
+		require.True(t, c.Set(ctx, "b", 2, time.Minute))
+
+		require.True(t, c.Delete(ctx, "a"))
+
+		_, ok := c.Get(ctx, "a")
+		assert.False(t, ok)
+
+		got, ok := c.Get(ctx, "b")
+		require.True(t, ok)
+		assert.Equal(t, 2, got)
+	})
+
+	t.Run("ok---double delete without panic", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		require.True(t, c.Set(ctx, key, value, time.Minute))
+		require.True(t, c.Delete(ctx, key))
+		require.NotPanics(t, func() {
+			c.Delete(ctx, key)
+		})
+	})
+
+	t.Run("ok---has returns false after delete", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		require.True(t, c.Set(ctx, key, value, time.Minute))
+		require.True(t, c.Has(ctx, key))
+
+		require.True(t, c.Delete(ctx, key))
+		assert.False(t, c.Has(ctx, key))
+	})
+}
+
+func TestInMemory_Flush(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("ok---flush removes all keys", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		require.True(t, c.Set(ctx, "a", 1, time.Minute))
+		require.True(t, c.Set(ctx, "b", 2, time.Minute))
+		require.True(t, c.Set(ctx, "c", 3, time.Minute))
+
+		c.Flush()
+
+		for _, k := range []string{"a", "b", "c"} {
+			_, ok := c.Get(ctx, k)
+			assert.False(t, ok, "key %q must be removed", k)
+		}
+	})
+
+	t.Run("ok---flush on empty cache does not panic", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		require.NotPanics(t, func() { c.Flush() })
+	})
+
+	t.Run("ok---cache is usable after flush", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		require.True(t, c.Set(ctx, "a", 1, time.Minute))
+		c.Flush()
+
+		// После Flush можно снова писать и читать.
+		require.True(t, c.Set(ctx, "b", 2, time.Minute))
+
+		got, ok := c.Get(ctx, "b")
+		require.True(t, ok)
+		assert.Equal(t, 2, got)
+
+		// Старый ключ не вернулся.
+		_, ok = c.Get(ctx, "a")
+		assert.False(t, ok)
+	})
+
+	t.Run("ok---double flush without panic", func(t *testing.T) {
+		c, err := NewInMemory[string, any](slog.Default())
+		require.NoError(t, err)
+		defer c.Close()
+
+		require.True(t, c.Set(ctx, "a", 1, time.Minute))
+
+		require.NotPanics(t, func() {
+			c.Flush()
+			c.Flush()
+		})
+	})
+}
+
 func TestInMemory_Close(t *testing.T) {
 	l := slog.Default()
 
@@ -193,7 +324,7 @@ func TestInMemory_expiredKeys(t *testing.T) {
 	})
 }
 
-// Проверка удаления одного ключа
+// Проверка фоновой очистки одного ключа
 func TestInMemory_Cleaner_RemovesExpiredKey(t *testing.T) {
 	ctx := context.Background()
 
@@ -217,7 +348,7 @@ func TestInMemory_Cleaner_RemovesExpiredKey(t *testing.T) {
 	}, time.Second, time.Millisecond)
 }
 
-// Проверка удаления нескольких ключей
+// Проверка фоновой очистки нескольких ключей
 func TestInMemory_Cleaner_RemovesMultipleExpiredKeys(t *testing.T) {
 	ctx := context.Background()
 
