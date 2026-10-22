@@ -24,13 +24,15 @@ type InMemory[K comparable, V any] struct {
 	rwmu        sync.RWMutex
 	done        chan struct{}
 	closed      atomic.Bool
+	logger      *slog.Logger
 }
 
-func NewInMemory[K comparable, V any]() (*InMemory[K, V], error) {
+func NewInMemory[K comparable, V any](l *slog.Logger) (*InMemory[K, V], error) {
 	c := &InMemory[K, V]{
 		data:        make(map[K]entry[V]),
 		expiredKeys: make(chan K, expiredKeysSize),
 		done:        make(chan struct{}),
+		logger:      l,
 	}
 
 	go c.cleaner()
@@ -92,7 +94,9 @@ func (c *InMemory[K, V]) Flush() {
 }
 
 func (c *InMemory[K, V]) Close() {
-	close(c.done)
+	if c.closed.CompareAndSwap(false, true) {
+		close(c.done)
+	}
 }
 
 func (c *InMemory[K, V]) cleaner() {
