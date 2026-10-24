@@ -10,7 +10,7 @@ import (
 
 type container struct {
 	ctx     context.Context
-	infra   *infrastructure
+	infra   *Infrastructure
 	router  chi.Router
 	domains []DomainContainer
 }
@@ -26,7 +26,7 @@ type DomainContainer interface {
 // Функция для создания доменного контейнера
 type DomainFactory func(
 	ctx context.Context,
-	infra *infrastructure,
+	infra *Infrastructure,
 ) (DomainContainer, error)
 
 type RouteRegistar = func(r chi.Router)
@@ -36,7 +36,7 @@ var domainFactory = []DomainFactory{
 	// userDomain.Provider()
 }
 
-func newContainer(ctx context.Context, infra *infrastructure, r chi.Router) (*container, error) {
+func newContainer(ctx context.Context, infra *Infrastructure, r chi.Router) (*container, error) {
 	c := &container{
 		ctx:    ctx,
 		infra:  infra,
@@ -56,9 +56,9 @@ func (c *container) Close() error {
 		errs = append(errs, err)
 	}
 
-	c.infra.pgx.Close()
+	c.infra.Pgx.Close()
 
-	if err := c.infra.appLogger.Close(); err != nil {
+	if err := c.infra.AppLogger.Close(); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -71,7 +71,7 @@ func (c *container) closeDomains() error {
 	}
 	ctx, cancel := context.WithTimeout(
 		c.ctx,
-		time.Duration(c.infra.cfg.CloseAppTimeoutS)*time.Second,
+		time.Duration(c.infra.Cfg.CloseAppTimeoutS)*time.Second,
 	)
 	defer cancel()
 

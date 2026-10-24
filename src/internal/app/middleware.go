@@ -96,7 +96,6 @@ func recoverMiddleware(next http.Handler) http.Handler {
 					"stack", string(debug.Stack()),
 				)
 
-				w.WriteHeader(http.StatusInternalServerError)
 				http.Error(w, "Oops, some problem", http.StatusInternalServerError)
 			}
 		}()

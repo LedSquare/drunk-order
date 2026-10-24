@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"drunk-order/config"
+	pkgErrors "drunk-order/pkg/errors"
 	"drunk-order/pkg/logger"
 	"fmt"
 
@@ -13,14 +14,15 @@ const (
 	defaultDriver = "postgres"
 )
 
-type infrastructure struct {
+type Infrastructure struct {
 	// db     *sql.DB
-	pgx       *pgxpool.Pool
-	appLogger *logger.Logger
-	cfg       config.Config
+	Pgx       *pgxpool.Pool
+	AppLogger *logger.Logger
+	Cfg       config.Config
+	ErrWriter pkgErrors.ErrorWriter
 }
 
-func newInfra(ctx context.Context, cfg config.Config) (*infrastructure, error) {
+func newInfra(ctx context.Context, cfg config.Config, ew pkgErrors.ErrorWriter) (*Infrastructure, error) {
 	if cfg.Database.Driver != defaultDriver {
 		return nil, fmt.Errorf("unsupported driver: %s", cfg.Database.Driver)
 	}
@@ -46,9 +48,10 @@ func newInfra(ctx context.Context, cfg config.Config) (*infrastructure, error) {
 		return nil, err
 	}
 
-	return &infrastructure{
-		pgx:       pool,
-		appLogger: l,
-		cfg:       cfg,
+	return &Infrastructure{
+		Pgx:       pool,
+		AppLogger: l,
+		Cfg:       cfg,
+		ErrWriter: ew,
 	}, nil
 }

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"drunk-order/config"
+	pkgErrors "drunk-order/pkg/errors"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -17,7 +18,7 @@ type Closer interface {
 
 type app struct {
 	cfg        config.Config
-	infra      *infrastructure
+	infra      *Infrastructure
 	container  *container
 	httpServer *http.Server
 }
@@ -28,12 +29,14 @@ func Run(ctx context.Context) error {
 		return fmt.Errorf("config: %w", err)
 	}
 
-	infra, err := newInfra(ctx, cfg)
+	// Реализация записи ошибок для API
+	ew := pkgErrors.NewAPIErrorWriter(cfg.App)
+	infra, err := newInfra(ctx, cfg, ew)
 	if err != nil {
 		return fmt.Errorf("infra: %w", err)
 	}
 	// Подставляем свою реализацию логгера
-	slog.SetDefault(infra.appLogger.Logger)
+	slog.SetDefault(infra.AppLogger.Logger)
 
 	router := baseRouter()
 

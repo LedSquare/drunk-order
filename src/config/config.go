@@ -11,6 +11,11 @@ import (
 	"github.com/joho/godotenv"
 )
 
+var (
+	EnvDev  = "dev"
+	EnvProd = "production"
+)
+
 type Config struct {
 	App              AppConfig    `envPrefix:"APP_"`
 	Log              LogConfig    `envPrefix:"LOG_"`
@@ -49,11 +54,11 @@ type HTTPConfig struct {
 
 type DBConfig struct {
 	Driver          string        `env:"DRIVER"            envDefault:"postgres"`
-	Host            string        `env:"HOST"              envDefault:"localhost"`
+	Host            string        `env:"HOST"              envDefault:"db"`
 	Port            int           `env:"PORT"              envDefault:"5432"`
 	User            string        `env:"USER"              envDefault:"postgres"`
-	Password        string        `env:"PASSWORD"`
-	Name            string        `env:"NAME"              envDefault:"appdb"`
+	Password        string        `env:"PASSWORD"          envDefault:"drunkpass"`
+	Name            string        `env:"NAME"              envDefault:"drunkdb"`
 	SSLMode         string        `env:"SSLMODE"           envDefault:"disable"`
 	MaxOpenConns    int           `env:"MAX_OPEN_CONNS"    envDefault:"25"`
 	MaxIdleConns    int           `env:"MAX_IDLE_CONNS"    envDefault:"5"`
@@ -87,7 +92,7 @@ func (c DBConfig) PgsqlDSN() string {
 		Scheme: "postgres",
 		User:   url.UserPassword(c.User, c.Password),
 		Host:   c.Host + ":" + strconv.Itoa(c.Port),
-		Path:   c.Name,
+		Path:   "/" + c.Name,
 	}
 
 	q := u.Query()
