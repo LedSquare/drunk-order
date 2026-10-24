@@ -1,22 +1,23 @@
 package errors
 
+import "net/http"
+
 // ошибка с кодом для словаря и ответа клиенту.
 type Coded interface {
 	error
 	Code() string
 }
 
-// Classified — ошибка со статусом HTTP и признаком клиентская/серверная.
-type Classified interface {
+// Status — ошибка со статусом HTTP и признаком клиентская.
+type Status interface {
 	error
 	HTTPStatus() int
-	IsClient() bool
 }
 
 // Localizable — ошибка с аргументами для локализации.
 type Localizable interface {
 	error
-	Code() string
+	Coded
 	Args() []any
 }
 
@@ -31,8 +32,12 @@ type Fielded interface {
 type AppError interface {
 	error
 	Coded
-	Classified
+	Status
 	Localizable
 	Fielded
 	Unwrap() error
+}
+
+type ErrorWriter interface {
+	WriteError(w http.ResponseWriter, err error)
 }
