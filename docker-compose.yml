@@ -14,7 +14,6 @@ services:
       - ./.air.toml:/app/.air.toml:ro
     depends_on:
       - db
-      - kafka
     restart: unless-stopped
     networks:
       - drunk-net
@@ -23,12 +22,14 @@ services:
     container_name: ${APP_NAME}-db
     image: postgres:16
     volumes:
-      - pgdata:/var/lib/postgres/data
+      - pgdata:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASS:-drunkpass}
       POSTGRES_DB: ${DB_NAME:-drunkdb}
     restart: unless-stopped
+    ports:
+      - 5432:5432
     networks:
       - drunk-net
 

@@ -1,1 +1,80 @@
 package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+
+	"drunk-order/config"
+	appmigrations "drunk-order/database/migrations"
+
+	"github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	"github.com/golang-migrate/migrate/v4/source/iofs"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "usage: migration <up|down|version|force> [args]")
+		os.Exit(2)
+	}
+
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("config load: %v", err)
+	}
+
+	dbURL := cfg.Database.PgsqlDSN()
+	if dbURL == "" {
+		log.Fatal("DATABASE_URL is required")
+	}
+
+	src, err := iofs.New(appmigrations.FS, ".")
+	if err != nil {
+		log.Fatalf("iofs: %v", err)
+	}
+	m, err := migrate.NewWithSourceInstance("iofs", src, dbURL)
+	if err != nil {
+		log.Fatalf("migrate init: %v", err)
+	}
+	defer m.Close()
+
+	cmd := os.Args[1]
+	switch cmd {
+	case "up":
+		err = m.Up()
+	case "down":
+		// по умолчанию одна миграция; можно расширить аргументом
+		err = m.Steps(-1)
+	case "version":
+		v, dirty, verr := m.Version()
+		if verr != nil && verr != migrate.ErrNilVersion {
+			log.Fatalf("version: %v", verr)
+		}
+		fmt.Printf("version=%d dirty=%v\n", v, dirty)
+		return
+	case "force":
+		if len(os.Args) < 3 {
+			log.Fatal("force requires a version number")
+		}
+		var n int
+		if _, e := fmt.Sscanf(os.Args[2], "%d", &n); e != nil {
+			log.Fatalf("invalid version: %v", e)
+		}
+		err = m.Force(n)
+	case "fresh":
+		if err = m.Down(); err != nil && err != migrate.ErrNoChange {
+			log.Fatalf("down: %v", err)
+		}
+		if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+			log.Fatalf("up: %v", err)
+		}
+	default:
+		log.Fatalf("unknown command: %s", cmd)
+	}
+
+	if err != nil && err != migrate.ErrNoChange {
+		log.Fatalf("%s: %v", cmd, err)
+	}
+	log.Printf("%s: ok", cmd)
+}

@@ -20,5 +20,6 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -trimpath -o /app/bin/ser
 
 FROM gcr.io/distroless/static-debian12 AS prod
 COPY --from=builder /app/bin/server /server
-USER nonroot:nonrootw
+USER nonroot:nonroot
 ENTRYPOINT ["/server"]
+

@@ -12,23 +12,32 @@ vars:
   GOLANGCI_LINT: "{{.BIN_DIR}}/golangci-lint"
   GCI: "{{.BIN_DIR}}/gci"
   GOFUMPT: "{{.BIN_DIR}}/gofumpt"
+  SRC_DIR: "./src/"
 
 tasks:
   net:
-    desc: "Docker create network"
+    desc: "Создать сеть докера"
     cmd: docker network create {{.DOCKER_NETWORK_NAME}}
     ignore_error: true
   build:
-    desc: "Docker build images"
+    desc: "Билд образов"
     deps: [net]
     cmd: docker compose build
   up:
-    desc: "Docker up all conatiners"
+    desc: "Поднять всё контейнеры"
     deps: [net]
     cmd: docker compose up -d
   down:
-    desc: "Docker down all conatiners"
+    desc: "Отключить и убить все контейнеры"
     cmd: docker compose down
+  migrate:
+    desc: "Выполнить миграции"
+    cmds:
+      - docker compose run --rm api go run cmd/migration/main.go up
+  migrate-fresh:
+    desc: "Выполнить миграции"
+    cmds:
+      - docker compose run --rm api go run cmd/migration/main.go fresh
   env-dev:
     desc: "Копирует env из .dev расширения"
     silent: true
