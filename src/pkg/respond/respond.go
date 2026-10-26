@@ -6,6 +6,10 @@ import (
 	"net/http"
 )
 
+const (
+	InternalServerErrMsg = "internal server error"
+)
+
 func JSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
@@ -38,7 +42,11 @@ func Map(w http.ResponseWriter, status int, m M) {
 }
 
 func Error(w http.ResponseWriter, status int, msg string) {
-	JSON(w, status, M{"error": msg})
+	JSON(w, status, M{"message": msg})
+}
+
+func FatalError(w http.ResponseWriter) {
+	Error(w, http.StatusInternalServerError, InternalServerErrMsg)
 }
 
 // Decode — читает JSON из тела запроса в v (структуру, мапу и т.п.).
