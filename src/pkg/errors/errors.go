@@ -38,6 +38,12 @@ type AppError interface {
 	Unwrap() error
 }
 
+// ErrorWriter - интерфейс для записи ошибки в ответ клиенту.
+// Использовать в http handler
 type ErrorWriter interface {
 	WriteError(w http.ResponseWriter, err error)
+}
+
+type ValidationErrorWriter interface {
+	WriteValidationError(w http.ResponseWriter, err error)
 }
