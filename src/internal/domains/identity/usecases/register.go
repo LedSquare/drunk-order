@@ -1,4 +1,3 @@
 package usecases
 
-type Register struct {
-}
+type Register struct{}

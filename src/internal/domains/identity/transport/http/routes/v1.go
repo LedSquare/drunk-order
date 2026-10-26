@@ -7,8 +7,17 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func V1(h *handlers.Handler) app.RouteRegistar {
+type Deps struct {
+	Auth *handlers.AuthHandler
+}
+
+// V1 отдаёт роуты домена. Роутер уже смонтирован app под /v1,
+// поэтому пути здесь относительные.
+func V1(d *Deps) app.RouteRegistrar {
 	return func(r chi.Router) {
-		r.Post("/register", h.Register)
+		r.Route("/auth", func(r chi.Router) {
+			r.Get("/tg", d.Auth.GenerateTelegramAuthUrl)
+			r.Get("/callback/tg", d.Auth.TelegramCallback)
+		})
 	}
 }

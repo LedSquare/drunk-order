@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"drunk-order/pkg/logger"
+	"drunk-order/pkg/respond"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -75,7 +76,7 @@ func loggerMiddleware(factory logger.Factory) func(http.Handler) http.Handler {
 			lc, err := factory(r)
 			if err != nil {
 				slog.Error("logger middleware", "err", err)
-				http.Error(w, "internal error", http.StatusInternalServerError)
+				respond.FatalError(w)
 				return
 			}
 			ctx = logger.WithLogCtx(ctx, lc)
@@ -96,7 +97,7 @@ func recoverMiddleware(next http.Handler) http.Handler {
 					"stack", string(debug.Stack()),
 				)
 
-				http.Error(w, "Oops, some problem", http.StatusInternalServerError)
+				respond.FatalError(w)
 			}
 		}()
 

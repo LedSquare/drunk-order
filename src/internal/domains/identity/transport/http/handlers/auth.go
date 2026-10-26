@@ -1,7 +1,64 @@
 package handlers
 
-import "net/http"
+import (
+	"drunk-order/internal/domains/identity/transport/http/dto"
+	"drunk-order/internal/domains/identity/usecases"
+	"drunk-order/pkg/respond"
+	"net/http"
+)
 
-func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
+type AuthHandler struct {
+	utils  *SharedDeps
+	authUC *usecases.Auth
+}
 
+func NewAuthHandler(sd *SharedDeps, authUC *usecases.Auth) *AuthHandler {
+	return &AuthHandler{
+		utils:  sd,
+		authUC: authUC,
+	}
+}
+
+func (h *AuthHandler) GenerateTelegramAuthUrl(w http.ResponseWriter, r *http.Request) {
+	url, err := h.authUC.GenerateTelegramAuthUrl(r.Context())
+	if err != nil {
+		h.utils.errWriter.WriteError(w, err)
+		return
+	}
+
+	respond.Map(w, http.StatusOK, respond.M{"url": url})
+}
+
+func (h *AuthHandler) TelegramCallback(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+
+	// Пользователь отказал или telegram вернул ошибку вместо кода.
+	if tgErr := query.Get("error"); tgErr != "" {
+		respond.Map(w, http.StatusBadRequest, respond.M{
+			"message":     tgErr,
+			"description": query.Get("error_description"),
+		})
+		return
+	}
+
+	tr := &dto.TelegramCallbackRequest{
+		Code:  query.Get("code"),
+		State: query.Get("state"),
+	}
+	if err := h.utils.validator.Struct(tr); err != nil {
+		h.utils.validationErrWriter.WriteValidationError(w, err)
+		return
+	}
+
+	_, err := h.authUC.HandleTelegramCallback(
+		r.Context(),
+		tr,
+	)
+
+	if err != nil {
+		h.utils.errWriter.WriteError(w, err)
+		return
+	}
+
+	respond.JSON(w, http.StatusOK, nil)
 }

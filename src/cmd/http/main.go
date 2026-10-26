@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"drunk-order/internal/app"
+	"drunk-order/internal/domains/identity"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -14,7 +15,8 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	err := app.Run(ctx)
+	// Домены приложения - добавлять сюда
+	err := app.Run(ctx, identity.Provider)
 	if err != nil {
 		tmpLog.Error("app stopped with error", "err", err)
 		os.Exit(1)

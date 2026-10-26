@@ -29,6 +29,7 @@ type AppConfig struct {
 	Name  string `env:"NAME"     envDefault:"DrunkAndOrder"`
 	Env   string `env:"ENV"      envDefault:"dev"`
 	Debug bool   `env:"DEBUG"    envDefault:"false"`
+	Host  string `env:"HOST"     envDefault:"http://localhost"`
 }
 
 type LogConfig struct {
@@ -57,7 +58,7 @@ type DBConfig struct {
 	Host            string        `env:"HOST"              envDefault:"db"`
 	Port            int           `env:"PORT"              envDefault:"5432"`
 	User            string        `env:"USER"              envDefault:"postgres"`
-	Password        string        `env:"PASSWORD"          envDefault:"drunkpass"`
+	Password        string        `env:"PASS"              envDefault:"drunkpass"`
 	Name            string        `env:"NAME"              envDefault:"drunkdb"`
 	SSLMode         string        `env:"SSLMODE"           envDefault:"disable"`
 	MaxOpenConns    int           `env:"MAX_OPEN_CONNS"    envDefault:"25"`

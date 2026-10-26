@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"drunk-order/config"
+	"drunk-order/pkg/cache"
 	pkgErrors "drunk-order/pkg/errors"
 	"drunk-order/pkg/logger"
 	"fmt"
@@ -20,6 +21,7 @@ type Infrastructure struct {
 	AppLogger *logger.Logger
 	Cfg       config.Config
 	ErrWriter pkgErrors.ErrorWriter
+	Cache     cache.Cache[string, any]
 }
 
 func newInfra(ctx context.Context, cfg config.Config, ew pkgErrors.ErrorWriter) (*Infrastructure, error) {
@@ -48,10 +50,16 @@ func newInfra(ctx context.Context, cfg config.Config, ew pkgErrors.ErrorWriter) 
 		return nil, err
 	}
 
+	c, err := cache.NewInMemory[string, any](l.Logger)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Infrastructure{
 		Pgx:       pool,
 		AppLogger: l,
 		Cfg:       cfg,
 		ErrWriter: ew,
+		Cache:     c,
 	}, nil
 }

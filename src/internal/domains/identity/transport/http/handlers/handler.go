@@ -1,18 +1,17 @@
 package handlers
 
 import (
-	"drunk-order/internal/domains/identity/usecases"
 	pkgErrors "drunk-order/pkg/errors"
 
 	"github.com/go-playground/validator/v10"
 )
 
-type Handler struct {
-	validator  *validator.Validate
-	errWriter  pkgErrors.ErrorWriter
-	registerUC *usecases.Register
+type SharedDeps struct {
+	validator           *validator.Validate
+	errWriter           pkgErrors.ErrorWriter
+	validationErrWriter pkgErrors.ValidationErrorWriter
 }
 
-func NewHandler(ew pkgErrors.ErrorWriter, registerUC *usecases.Register) *Handler {
-	return &Handler{validator: validator.New(), errWriter: ew, registerUC: registerUC}
+func NewSharedDeps(ew pkgErrors.ErrorWriter, vew pkgErrors.ValidationErrorWriter) *SharedDeps {
+	return &SharedDeps{validator: validator.New(), errWriter: ew, validationErrWriter: vew}
 }

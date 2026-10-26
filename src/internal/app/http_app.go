@@ -23,7 +23,7 @@ type app struct {
 	httpServer *http.Server
 }
 
-func Run(ctx context.Context) error {
+func Run(ctx context.Context, domains ...DomainFactory) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
@@ -40,11 +40,12 @@ func Run(ctx context.Context) error {
 
 	router := baseRouter()
 
-	container, err := newContainer(ctx, infra, router)
-	if err != nil {
-		return fmt.Errorf("container: %w", err)
+	container := newContainer(ctx, infra, router, domains...)
+	if err := container.buildDomains(); err != nil {
+		return fmt.Errorf("build domains: %w", err)
 	}
-	container.buildDomains()
+	container.mountDomains()
+	container.logRoutes()
 
 	serv := newServer(cfg.HTTP, router)
 
