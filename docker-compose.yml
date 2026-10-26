@@ -33,6 +33,19 @@ services:
     networks:
       - drunk-net
 
+  # tuna:
+  #   container_name: ${APP_NAME}-tuna
+  #   image: yuccastream/tuna:latest
+  #   restart: unless-stopped
+  #   # Обращаемся к сервису api по имени и порту внутри Docker-сети
+  #   command: http api:8080 --inspect=false
+  #   environment:
+  #     TUNA_TOKEN: ${TUNA_TOKEN}
+  #   depends_on:
+  #     - api
+  #   networks:
+  #     - drunk-net
+
   # kafka-ui:
   #   container_name: ${APP_NAME}-kafka-ui
   #   image: provectuslabs/kafka-ui:latest
