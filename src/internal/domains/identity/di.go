@@ -28,7 +28,7 @@ func Provider(ctx context.Context, infra *app.Infrastructure) (app.DomainContain
 	shared := handlers.NewSharedDeps(infra.ErrWriter, vew)
 
 	//------------------
-	// Создание usecase
+	// Создание usecases
 	//------------------
 	authUC := usecases.NewAuth(infra.Cfg.App, cfg, infra.Cache)
 

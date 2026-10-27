@@ -2,7 +2,6 @@ package errors
 
 import pkgErrors "drunk-order/pkg/errors"
 
-// Проверка на этапе компиляции: тип реализует полный контракт pkg/errors.
 var _ pkgErrors.AppError = (*IdentityError)(nil)
 
 type IdentityError struct {
