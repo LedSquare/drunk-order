@@ -54,7 +54,7 @@ func (ap *AuthProvider) Save(ctx context.Context, authProvider *models.AuthProvi
 
 func (ap *AuthProvider) FindByProviderUserID(ctx context.Context, providerUserID string) (*models.AuthProvider, error) {
 	ex := pgdb.Resolve(ctx, ap.pool)
-	var authProvider *models.AuthProvider
+	authProvider := &models.AuthProvider{}
 	row := ex.QueryRow(ctx,
 		`
 		SELECT id, user_id, provider_user_id, provider, created_at, updated_at
