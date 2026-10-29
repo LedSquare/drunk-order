@@ -2,11 +2,15 @@ package cache
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 	"sync/atomic"
 	"time"
 )
+
+var ErrCacheTypeMismatch = errors.New("cache: type mismatch")
 
 const (
 	deleteBatchSize = 128
@@ -40,18 +44,6 @@ func NewInMemory[K comparable, V any](l *slog.Logger) (*InMemory[K, V], error) {
 	return c, nil
 }
 
-func (c *InMemory[K, V]) Set(ctx context.Context, key K, value V, ttl time.Duration) bool {
-	c.rwmu.Lock()
-	defer c.rwmu.Unlock()
-
-	if ttl <= 0 {
-		slog.Warn("in memory cache error", "err", "ttl is lower than 0")
-		return false
-	}
-	c.data[key] = entry[V]{value: value, expiresAt: time.Now().Add(ttl)}
-	return true
-}
-
 func (c *InMemory[K, V]) Get(ctx context.Context, key K) (V, bool) {
 	var zero V
 	c.rwmu.RLock()
@@ -72,6 +64,39 @@ func (c *InMemory[K, V]) Get(ctx context.Context, key K) (V, bool) {
 	}
 
 	return v.value, true
+}
+
+func (c *InMemory[K, V]) Keys(ctx context.Context) map[K]entry[V] {
+	return c.data
+}
+
+func GetTyped[T any](ctx context.Context, c Cache[string, any], key string) (T, bool, error) {
+	var zero T
+
+	raw, ok := c.Get(ctx, key)
+	if !ok {
+		return zero, false, nil // промах — не ошибка
+	}
+
+	v, ok := raw.(T)
+	if !ok {
+		return zero, false, fmt.Errorf("%w: key=%q, want=%T, got=%T",
+			ErrCacheTypeMismatch, key, zero, raw)
+	}
+
+	return v, true, nil
+}
+
+func (c *InMemory[K, V]) Set(ctx context.Context, key K, value V, ttl time.Duration) bool {
+	c.rwmu.Lock()
+	defer c.rwmu.Unlock()
+
+	if ttl <= 0 {
+		slog.Warn("in memory cache error", "err", "ttl is lower than 0")
+		return false
+	}
+	c.data[key] = entry[V]{value: value, expiresAt: time.Now().Add(ttl)}
+	return true
 }
 
 func (c *InMemory[K, V]) Has(ctx context.Context, key K) bool {

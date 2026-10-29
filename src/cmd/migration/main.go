@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: migration <up|down|version|force> [args]")
+		fmt.Fprintln(os.Stderr, "usage: migration <up|down|version|force|fresh> [args]")
 		os.Exit(2)
 	}
 

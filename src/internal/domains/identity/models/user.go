@@ -6,7 +6,6 @@ import (
 	"drunk-order/internal/domains/identity/models/vo"
 )
 
-// Роли пользователя. role в схеме NOT NULL, поэтому значение обязательно.
 const (
 	RoleUser = "user"
 )

@@ -2,12 +2,14 @@ package postgres
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
 	"drunk-order/internal/domains/identity/models"
 	"drunk-order/internal/domains/identity/models/vo"
 	"drunk-order/internal/domains/identity/usecases/ports/repositories"
+	"drunk-order/pkg/db"
 	pgdb "drunk-order/pkg/db/postgres"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -40,8 +42,8 @@ func (r *User) Save(ctx context.Context, user *models.User) (*models.User, error
 		RETURNING *;
 		`,
 		user.ID,
-		user.Name,
-		user.Role,
+		db.NullIfEmpty(user.Name),
+		db.NullIfEmpty(user.Role),
 		passwordArg(user.PasswordHash),
 		loginArg(user.Email),
 		loginArg(user.Phone),
@@ -60,7 +62,22 @@ func (u *User) Exists(ctx context.Context, userID string) (bool, error) {
 }
 
 func (u *User) FindByID(ctx context.Context, userID string) (*models.User, error) {
-	return nil, nil
+	ex := pgdb.Resolve(ctx, u.pool)
+	row := ex.QueryRow(ctx,
+		`
+		SELECT id name, role, password_hash, email, phone, created_at, updated_at
+		FROM users
+		WHERE id = $1
+		LIMIT 1;
+		`,
+		userID,
+	)
+	user, err := scanUser(row)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
 }
 
 // scanUser разбирает строку users в доменную модель.
@@ -69,7 +86,7 @@ func (u *User) FindByID(ctx context.Context, userID string) (*models.User, error
 func scanUser(row pgx.Row) (*models.User, error) {
 	var (
 		id           string
-		name         string
+		name         sql.NullString
 		role         string
 		passwordHash *vo.PasswordHash
 		email        *vo.Email
@@ -85,7 +102,7 @@ func scanUser(row pgx.Row) (*models.User, error) {
 
 	user := &models.User{
 		ID:           id,
-		Name:         name,
+		Name:         name.String,
 		Role:         role,
 		PasswordHash: passwordHash,
 		CreatedAt:    createdAt,

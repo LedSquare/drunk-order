@@ -19,9 +19,10 @@ import (
 var _ telegram.Provider = (*Adapter)(nil)
 
 var (
-	ErrInvalidState = errors.New("invalid or expired state")
-	ErrCodeExchange = errors.New("telegram code exchange failed")
-	ErrTokenVerify  = errors.New("telegram id token verification failed")
+	ErrInvalidState         = errors.New("invalid or expired state")
+	ErrCodeExchange         = errors.New("telegram code exchange failed")
+	ErrTokenVerify          = errors.New("telegram id token verification failed")
+	ErrMissVerifierCacheKey = errors.New("telegram adapter - miss key")
 )
 
 const (
@@ -83,7 +84,7 @@ func (a *Adapter) BuildAuthenticateURL(ctx context.Context) (string, error) {
 	}
 
 	verifier := oauth2.GenerateVerifier()
-	verifierCacheKey := verifierCachePrefix + verifier
+	verifierCacheKey := verifierCachePrefix + state
 	ok := a.cache.Set(ctx, verifierCacheKey, verifier, verifierCacheTTL)
 	if !ok {
 		return "", fmt.Errorf("failed to set verifier cache key: %s", verifierCacheKey)
@@ -92,6 +93,7 @@ func (a *Adapter) BuildAuthenticateURL(ctx context.Context) (string, error) {
 	return conf.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier)), nil
 }
 
+// Получает пользовательские claims
 func (a *Adapter) GetUserFromClaims(ctx context.Context, p *telegram.CallbackParams) (*telegram.TelegramUser, error) {
 	stateCacheKey := stateCachePrefix + p.State
 
@@ -113,7 +115,16 @@ func (a *Adapter) GetUserFromClaims(ctx context.Context, p *telegram.CallbackPar
 		Scopes:       []string{oidc.ScopeOpenID, "profile"},
 	}
 
-	token, err := conf.Exchange(ctx, p.Code)
+	verifierCacheKey := verifierCachePrefix + p.State
+	val, ok := a.cache.Get(ctx, verifierCacheKey)
+	if !ok {
+		return nil, fmt.Errorf("%w: key: %s", ErrMissVerifierCacheKey, verifierCacheKey)
+	}
+	verifier, ok := val.(string)
+	if !ok {
+		return nil, fmt.Errorf("telegram adapter - undefined cache value:%v", verifier)
+	}
+	token, err := conf.Exchange(ctx, p.Code, oauth2.VerifierOption(verifier))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrCodeExchange, err)
 	}
@@ -143,21 +154,23 @@ func (a *Adapter) GetUserFromClaims(ctx context.Context, p *telegram.CallbackPar
 }
 
 func (a *Adapter) cachedProvider(ctx context.Context) (*oidc.Provider, error) {
-	cacheVal, ok := a.cache.Get(ctx, providerCacheKey)
-	if !ok {
-		provider, err := oidc.NewProvider(ctx, TelegramAuthURL)
-		if err != nil {
-			return nil, fmt.Errorf("telegram oidc discovery: %w", err)
-		}
-		a.cache.Set(ctx, providerCacheKey, provider, providerCacheTTL)
-
+	provider, ok, err := cache.GetTyped[*oidc.Provider](ctx, a.cache, providerCacheKey)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
 		return provider, nil
 	}
 
-	provider, castOk := cacheVal.(*oidc.Provider)
-	if !castOk {
-		return nil, fmt.Errorf("provider cache value is not of type *oidc.Provider")
+	var cancel context.CancelFunc
+	ctx, cancel = context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+
+	provider, err = oidc.NewProvider(ctx, TelegramAuthURL)
+	if err != nil {
+		return nil, fmt.Errorf("telegram oidc discovery: %w", err)
 	}
+	a.cache.Set(ctx, providerCacheKey, provider, providerCacheTTL)
 
 	return provider, nil
 }
