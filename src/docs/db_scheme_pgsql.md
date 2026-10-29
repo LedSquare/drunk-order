@@ -7,14 +7,14 @@
 |---|---|---|---|
 |`id`|`uuid`|`PRIMARY KEY`||
 |`name`|`text`|`NOT NULL`||
-|`role`|`text`|`NOT NULL`|enum роли (user/admin/…)|
+|`role`|`text`|`NOT NULL CHECK (role IN ('user', 'admin')) DEFAULT 'user'`|enum роли (user/admin/…)|
 |`password_hash`|`text`|`NULL`|`NULL` для telegram/google-only|
 |`email`|`text`|`NULL`, `UNIQUE`|нормализованный email; `NULL` для telegram-only|
 |`phone`|`text`|`NULL`, `UNIQUE`|`NULL`, если телефон не задан|
 |`created_at`|`timestamptz`|`NOT NULL DEFAULT now()`|UTC|
 |`updated_at`|`timestamptz`|`NOT NULL DEFAULT now()`|UTC, обновляется триггером/ORM|
 
-**Индексы:**
+**Индексы/ограничения:**
 
 - `users_pkey` — `PRIMARY KEY (id)`
 - `users_email_key` — `UNIQUE (email)` (частичный: `WHERE email IS NOT NULL`, если хотите разрешить несколько NULL — в Postgres NULL и так не конфликтуют, но частичный индекс чище)

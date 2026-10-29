@@ -1,8 +1,8 @@
 CREATE TABLE
     users (
         id uuid PRIMARY KEY,
-        name text NOT NULL,
-        role text NOT NULL,
+        name text,
+        role text NOT NULL CHECK (role IN ('user', 'admin')) DEFAULT 'user',
         password_hash text,
         email text UNIQUE,
         phone text UNIQUE,
