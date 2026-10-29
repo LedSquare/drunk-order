@@ -51,6 +51,10 @@ tasks:
     cmds:
       - "cp ./.env.prod ./.env"
       - "echo Скопировано"
+  exec-api:
+    desc: "Зайти в контейнер api"
+    cmds:
+      - "docker compose exec -it api sh"
 
   install-formatters:
     desc: "Устанавливает форматтеры gci и gofumpt в ./bin"
