@@ -2,14 +2,15 @@ package app
 
 import (
 	"context"
-	"drunk-order/pkg/logger"
-	"drunk-order/pkg/respond"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
 	"strings"
 	"time"
 	"uuid"
+
+	"drunk-order/pkg/logger"
+	"drunk-order/pkg/respond"
 )
 
 const (
@@ -17,8 +18,10 @@ const (
 	HeaderXForwardedFor = "X-Forwarded-For"
 )
 
-type CtxKeyRealIP struct{}
-type ctxKeyRequestID struct{}
+type (
+	CtxKeyRealIP    struct{}
+	ctxKeyRequestID struct{}
+)
 
 func realIPMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

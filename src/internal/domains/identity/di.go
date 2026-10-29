@@ -6,9 +6,13 @@ import (
 
 	"drunk-order/internal/app"
 	domaincfg "drunk-order/internal/domains/identity/config"
+	"drunk-order/internal/domains/identity/infrastructure/adapters/telegram"
+	"drunk-order/internal/domains/identity/infrastructure/repositories/postgres"
 	"drunk-order/internal/domains/identity/transport/http/handlers"
 	"drunk-order/internal/domains/identity/transport/http/routes"
 	"drunk-order/internal/domains/identity/usecases"
+	"drunk-order/pkg/cache"
+	dbpostgres "drunk-order/pkg/db/postgres"
 	pkgErrors "drunk-order/pkg/errors"
 )
 
@@ -21,6 +25,22 @@ func Provider(ctx context.Context, infra *app.Infrastructure) (app.DomainContain
 	if err != nil {
 		return nil, fmt.Errorf("identity config: %w", err)
 	}
+
+	//------------------
+	// Создание репозиториев
+	//------------------
+	userRepo := postgres.NewUser(infra.Pgx)
+	authProivderRepo := postgres.NewAuthProvider(infra.Pgx)
+	uow := dbpostgres.NewUoW(infra.Pgx)
+
+	//------------------
+	// Создание кэша
+	//------------------
+	c, err := cache.NewInMemory[string, any](infra.AppLogger.Logger)
+	if err != nil {
+		return nil, fmt.Errorf("cache: %w", err)
+	}
+
 	//------------------
 	// Создание общих зависимостей для handlers
 	//------------------
@@ -30,7 +50,8 @@ func Provider(ctx context.Context, infra *app.Infrastructure) (app.DomainContain
 	//------------------
 	// Создание usecases
 	//------------------
-	authUC := usecases.NewAuth(infra.Cfg.App, cfg, infra.Cache)
+	tp := telegram.NewAdapter(infra.Cfg.App, cfg, c)
+	authUC := usecases.NewAuth(tp, userRepo, authProivderRepo, uow)
 
 	return &IdentityContainer{
 		authHandler: handlers.NewAuthHandler(shared, authUC),

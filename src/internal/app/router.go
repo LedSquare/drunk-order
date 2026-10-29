@@ -1,9 +1,9 @@
 package app
 
 import (
-	"drunk-order/pkg/respond"
 	"net/http"
 
+	"drunk-order/pkg/respond"
 	"github.com/go-chi/chi/v5"
 )
 

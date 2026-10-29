@@ -14,8 +14,10 @@ type Logger struct {
 	closers []io.Closer
 }
 
-type OutputType string
-type Format string
+type (
+	OutputType string
+	Format     string
+)
 
 const (
 	OutputStdout  OutputType = "stdout"

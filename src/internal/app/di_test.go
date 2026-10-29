@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"drunk-order/pkg/logger"
-
 	"github.com/go-chi/chi/v5"
 )
 
@@ -23,7 +22,7 @@ func (f fakeDomain) Routes() RouteRegistrar      { return f.routes }
 func (f fakeDomain) Close(context.Context) error { return nil }
 
 func TestMountDomains(t *testing.T) {
-	ok := func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }
+	ok := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }
 
 	infra := &Infrastructure{
 		AppLogger: &logger.Logger{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))},

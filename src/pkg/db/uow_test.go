@@ -24,7 +24,6 @@ func TestAfterCommit(t *testing.T) {
 			called++
 			return nil
 		})
-
 		if err != nil {
 			t.Fatalf("err = %v, want nil", err)
 		}

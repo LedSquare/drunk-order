@@ -2,11 +2,12 @@ package errors
 
 import (
 	"bytes"
-	"drunk-order/config"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
+
+	"drunk-order/config"
 )
 
 const (

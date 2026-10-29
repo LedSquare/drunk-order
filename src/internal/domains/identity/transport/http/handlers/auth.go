@@ -1,10 +1,11 @@
 package handlers
 
 import (
+	"net/http"
+
 	"drunk-order/internal/domains/identity/transport/http/dto"
 	"drunk-order/internal/domains/identity/usecases"
 	"drunk-order/pkg/respond"
-	"net/http"
 )
 
 type AuthHandler struct {
@@ -54,7 +55,6 @@ func (h *AuthHandler) TelegramCallback(w http.ResponseWriter, r *http.Request) {
 		r.Context(),
 		tr,
 	)
-
 	if err != nil {
 		h.utils.errWriter.WriteError(w, err)
 		return

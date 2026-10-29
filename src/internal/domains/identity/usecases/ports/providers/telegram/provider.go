@@ -18,5 +18,4 @@ type TelegramUser struct {
 	Name           string
 	Username       string
 	Phone          string
-	Picture        string
 }

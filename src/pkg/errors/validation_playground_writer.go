@@ -1,18 +1,17 @@
 package errors
 
 import (
-	"drunk-order/pkg/respond"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
 
+	"drunk-order/pkg/respond"
 	"github.com/go-playground/validator/v10"
 )
 
-type PlaygroundValidationErrWriter struct {
-}
+type PlaygroundValidationErrWriter struct{}
 
 func NewPlaygroundValidationErrWriter() *PlaygroundValidationErrWriter {
 	return &PlaygroundValidationErrWriter{}

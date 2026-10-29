@@ -2,7 +2,6 @@ package handlers
 
 import (
 	pkgErrors "drunk-order/pkg/errors"
-
 	"github.com/go-playground/validator/v10"
 )
 

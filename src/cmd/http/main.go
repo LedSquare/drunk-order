@@ -2,12 +2,13 @@ package main
 
 import (
 	"context"
-	"drunk-order/internal/app"
-	"drunk-order/internal/domains/identity"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
+
+	"drunk-order/internal/app"
+	"drunk-order/internal/domains/identity"
 )
 
 func main() {

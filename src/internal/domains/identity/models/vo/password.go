@@ -1,12 +1,15 @@
 package vo
 
 import (
+	"database/sql"
 	"errors"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
 var (
+	_ sql.Scanner = (*PasswordHash)(nil)
+
 	passCharsLimit = 8
 	bcryptCost     = 10
 )
@@ -28,8 +31,25 @@ func NewPasswordHash(pass string) (*PasswordHash, error) {
 	return &PasswordHash{hash: string(hash)}, nil
 }
 
+func (ph *PasswordHash) String() string {
+	return ph.hash
+}
+
 func PasswordFromDB(hash string) *PasswordHash {
 	return &PasswordHash{hash: hash}
+}
+
+// Scan реализует sql.Scanner: из БД приходит уже готовый bcrypt-хеш,
+// пересчитывать или валидировать его не нужно.
+func (ph *PasswordHash) Scan(src any) error {
+	raw, err := scanString(src)
+	if err != nil {
+		return err
+	}
+
+	ph.hash = raw
+
+	return nil
 }
 
 func (p *PasswordHash) Compare(pass string) error {

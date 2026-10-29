@@ -12,9 +12,7 @@ type Producer struct {
 	p sarama.SyncProducer
 }
 
-var (
-	pkgBrokers = []string{"kafka:9092"}
-)
+var pkgBrokers = []string{"kafka:9092"}
 
 func NewConfig() *sarama.Config {
 	cfg := sarama.NewConfig()

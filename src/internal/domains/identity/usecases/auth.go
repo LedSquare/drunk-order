@@ -2,21 +2,36 @@ package usecases
 
 import (
 	"context"
+	"fmt"
+	"uuid"
+
 	domainErrs "drunk-order/internal/domains/identity/errors"
+	"drunk-order/internal/domains/identity/models"
+	"drunk-order/internal/domains/identity/models/vo"
 	"drunk-order/internal/domains/identity/transport/http/dto"
 	"drunk-order/internal/domains/identity/usecases/ports/providers/telegram"
 	"drunk-order/internal/domains/identity/usecases/ports/repositories"
+	"drunk-order/pkg/db"
 )
 
 type Auth struct {
 	provider telegram.Provider
 	userRepo repositories.UserRepository
 	authRepo repositories.AuthProviderRepository
+	uow      db.UnitOfWork
 }
 
-func NewAuth(p telegram.Provider) *Auth {
+func NewAuth(
+	p telegram.Provider,
+	ur repositories.UserRepository,
+	apr repositories.AuthProviderRepository,
+	uow db.UnitOfWork,
+) *Auth {
 	return &Auth{
 		provider: p,
+		userRepo: ur,
+		authRepo: apr,
+		uow:      uow,
 	}
 }
 
@@ -25,9 +40,12 @@ func (a *Auth) GenerateTelegramAuthUrl(ctx context.Context) (string, error) {
 	return a.provider.BuildAuthenticateURL(ctx)
 }
 
-// HandleTelegramCallback проверяет state, обменивает код на токены,
-// проверяет подпись id_token и возвращает подтверждённую идентичность.
-func (a *Auth) HandleTelegramCallback(ctx context.Context, tcr *dto.TelegramCallbackRequest) (*dto.TelegramCallbackResponse, error) {
+// HandleTelegramCallback проверяет state и подпись id_token, затем в одной
+// транзакции находит или создаёт пользователя вместе с привязкой провайдера.
+func (a *Auth) HandleTelegramCallback(
+	ctx context.Context,
+	tcr *dto.TelegramCallbackRequest,
+) (*dto.TelegramCallbackResponse, error) {
 	tu, err := a.provider.GetUserFromClaims(ctx, &telegram.CallbackParams{
 		State: tcr.State,
 		Code:  tcr.Code,
@@ -36,10 +54,53 @@ func (a *Auth) HandleTelegramCallback(ctx context.Context, tcr *dto.TelegramCall
 		return nil, domainErrs.New(err, "identity.telegram.callback_check_claims", 400, nil, nil)
 	}
 
-	if !a.authRepo.ExistsByProvider(tu.ProviderUserID) {
-		// транзакция должна открыться здесь
-		a.userRepo.Save()
+	var userID string
+
+	// Чтение и запись — в одной транзакции: иначе между проверкой
+	// и вставкой остаётся окно, в котором создаётся второй пользователь.
+	err = a.uow.Do(ctx, func(ctx context.Context) error {
+		existing, err := a.authRepo.FindByProviderUserID(ctx, tu.ProviderUserID)
+		if err != nil {
+			return fmt.Errorf("find auth provider: %w", err)
+		}
+
+		if existing != nil {
+			userID = existing.UserID
+			return nil
+		}
+
+		phone, err := vo.NewPhone(tu.Phone)
+		if err != nil {
+			return domainErrs.New(err, "identity.auth.phone_invalid", 400, nil, nil)
+		}
+
+		saved, err := a.userRepo.Save(ctx, &models.User{
+			ID:    uuid.NewV7().String(),
+			Name:  tu.Name,
+			Role:  models.RoleUser,
+			Phone: phone,
+		})
+		if err != nil {
+			return fmt.Errorf("save user: %w", err)
+		}
+
+		_, err = a.authRepo.Save(ctx, &models.AuthProvider{
+			ID:             uuid.NewV7().String(),
+			UserID:         saved.ID,
+			Provider:       models.ProviderTelegram,
+			ProviderUserID: tu.ProviderUserID,
+		})
+		if err != nil {
+			return fmt.Errorf("save auth provider: %w", err)
+		}
+
+		userID = saved.ID
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
-	return tu, nil
+	return &dto.TelegramCallbackResponse{UserID: userID}, nil
 }

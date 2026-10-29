@@ -24,7 +24,7 @@ func NewConfig(
 	cfg = nil
 
 	if err = sl.UnmarshalText([]byte(level)); err != nil {
-		return
+		return cfg, err
 	}
 
 	switch Format(format) {
@@ -32,7 +32,7 @@ func NewConfig(
 	case FormatJSON:
 	default:
 		err = fmt.Errorf("unsupported format: %s", format)
-		return
+		return cfg, err
 	}
 
 	switch OutputType(channel) {
@@ -42,7 +42,7 @@ func NewConfig(
 	case OutputDiscard:
 	default:
 		err = fmt.Errorf("unsupported channel: %s", channel)
-		return
+		return cfg, err
 	}
 
 	switch OutputType(errorChannel) {
@@ -52,7 +52,7 @@ func NewConfig(
 	case OutputDiscard:
 	default:
 		err = fmt.Errorf("unsupported error channel: %s", errorChannel)
-		return
+		return cfg, err
 	}
 
 	cfg = &config{

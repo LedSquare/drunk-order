@@ -2,12 +2,12 @@ package app
 
 import (
 	"context"
+	"fmt"
+
 	"drunk-order/config"
 	"drunk-order/pkg/cache"
 	pkgErrors "drunk-order/pkg/errors"
 	"drunk-order/pkg/logger"
-	"fmt"
-
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

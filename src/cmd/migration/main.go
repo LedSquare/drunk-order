@@ -1,13 +1,13 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
 
 	"drunk-order/config"
 	appmigrations "drunk-order/database/migrations"
-
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
@@ -37,7 +37,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("migrate init: %v", err)
 	}
-	defer m.Close()
+	defer func() { _, _ = m.Close() }()
 
 	cmd := os.Args[1]
 	switch cmd {
@@ -48,7 +48,7 @@ func main() {
 		err = m.Steps(-1)
 	case "version":
 		v, dirty, verr := m.Version()
-		if verr != nil && verr != migrate.ErrNilVersion {
+		if verr != nil && !errors.Is(verr, migrate.ErrNilVersion) {
 			log.Fatalf("version: %v", verr)
 		}
 		fmt.Printf("version=%d dirty=%v\n", v, dirty)
@@ -63,17 +63,17 @@ func main() {
 		}
 		err = m.Force(n)
 	case "fresh":
-		if err = m.Down(); err != nil && err != migrate.ErrNoChange {
+		if err = m.Down(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 			log.Fatalf("down: %v", err)
 		}
-		if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+		if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 			log.Fatalf("up: %v", err)
 		}
 	default:
 		log.Fatalf("unknown command: %s", cmd)
 	}
 
-	if err != nil && err != migrate.ErrNoChange {
+	if err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		log.Fatalf("%s: %v", cmd, err)
 	}
 	log.Printf("%s: ok", cmd)

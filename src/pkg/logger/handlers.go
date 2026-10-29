@@ -136,7 +136,6 @@ func openFile() (io.Writer, error) {
 		os.O_CREATE|os.O_WRONLY|os.O_APPEND,
 		0o644,
 	)
-
 	if err != nil {
 		return nil, fmt.Errorf("logger: open %q: %w", path, err)
 	}

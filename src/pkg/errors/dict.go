@@ -2,15 +2,11 @@ package errors
 
 import (
 	"fmt"
-	"sync"
 )
 
 type Dictionary map[string]string
 
-var (
-	Registry = Dictionary{}
-	once     sync.Once
-)
+var Registry = Dictionary{}
 
 // Использовать только при инициализации приложения
 // Паникует из-за дубликатов кодов ошибок

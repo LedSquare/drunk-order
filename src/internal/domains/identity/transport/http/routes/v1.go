@@ -3,7 +3,6 @@ package routes
 import (
 	"drunk-order/internal/app"
 	"drunk-order/internal/domains/identity/transport/http/handlers"
-
 	"github.com/go-chi/chi/v5"
 )
 

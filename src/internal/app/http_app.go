@@ -2,13 +2,14 @@ package app
 
 import (
 	"context"
-	"drunk-order/config"
-	pkgErrors "drunk-order/pkg/errors"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"drunk-order/config"
+	pkgErrors "drunk-order/pkg/errors"
 )
 
 // Для мягкого прекращения работы

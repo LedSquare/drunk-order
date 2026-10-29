@@ -1,9 +1,10 @@
 package app
 
 import (
-	"drunk-order/config"
 	"fmt"
 	"net/http"
+
+	"drunk-order/config"
 )
 
 func newServer(cfg config.HTTPConfig, handler http.Handler) *http.Server {

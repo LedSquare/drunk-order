@@ -2,15 +2,15 @@ package telegram
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"time"
+
 	"drunk-order/config"
 	domaincfg "drunk-order/internal/domains/identity/config"
 	"drunk-order/internal/domains/identity/usecases/ports/providers/telegram"
 	"drunk-order/pkg/cache"
 	"drunk-order/pkg/random"
-	"errors"
-	"fmt"
-	"time"
-
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 )
@@ -32,6 +32,9 @@ const (
 
 	stateCachePrefix = "identity:oauth2_state:"
 	stateCacheTTL    = 5 * time.Minute
+
+	verifierCachePrefix = "identity:oauth2_verifier:"
+	verifierCacheTTL    = 5 * time.Minute
 )
 
 type Adapter struct {
@@ -80,6 +83,11 @@ func (a *Adapter) BuildAuthenticateURL(ctx context.Context) (string, error) {
 	}
 
 	verifier := oauth2.GenerateVerifier()
+	verifierCacheKey := verifierCachePrefix + verifier
+	ok := a.cache.Set(ctx, verifierCacheKey, verifier, verifierCacheTTL)
+	if !ok {
+		return "", fmt.Errorf("failed to set verifier cache key: %s", verifierCacheKey)
+	}
 
 	return conf.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier)), nil
 }
@@ -107,7 +115,7 @@ func (a *Adapter) GetUserFromClaims(ctx context.Context, p *telegram.CallbackPar
 
 	token, err := conf.Exchange(ctx, p.Code)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrCodeExchange, err)
+		return nil, fmt.Errorf("%w: %w", ErrCodeExchange, err)
 	}
 
 	rawIDToken, ok := token.Extra("id_token").(string)
@@ -118,12 +126,12 @@ func (a *Adapter) GetUserFromClaims(ctx context.Context, p *telegram.CallbackPar
 	idToken, err := provider.Verifier(&oidc.Config{ClientID: a.domainCfg.Telegram.ClientID}).
 		Verify(ctx, rawIDToken)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrTokenVerify, err)
+		return nil, fmt.Errorf("%w: %w", ErrTokenVerify, err)
 	}
 
 	var claims telegramClaims
 	if err := idToken.Claims(&claims); err != nil {
-		return nil, fmt.Errorf("%w: claims: %v", ErrTokenVerify, err)
+		return nil, fmt.Errorf("%w: claims: %w", ErrTokenVerify, err)
 	}
 
 	return &telegram.TelegramUser{
@@ -131,7 +139,6 @@ func (a *Adapter) GetUserFromClaims(ctx context.Context, p *telegram.CallbackPar
 		Name:           claims.Name,
 		Username:       claims.PreferredUsername,
 		Phone:          claims.PhoneNumber,
-		Picture:        claims.Picture,
 	}, nil
 }
 

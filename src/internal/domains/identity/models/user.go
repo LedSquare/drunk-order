@@ -1,8 +1,14 @@
 package models
 
 import (
-	"drunk-order/internal/domains/identity/models/vo"
 	"time"
+
+	"drunk-order/internal/domains/identity/models/vo"
+)
+
+// Роли пользователя. role в схеме NOT NULL, поэтому значение обязательно.
+const (
+	RoleUser = "user"
 )
 
 type User struct {
