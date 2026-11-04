@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 
 	"drunk-order/internal/domains/identity/transport/http/dto"
@@ -61,4 +62,25 @@ func (h *AuthHandler) TelegramCallback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respond.JSON(w, http.StatusOK, nil)
+}
+
+func (h *AuthHandler) Registration(w http.ResponseWriter, r *http.Request) {
+	var req *dto.RegisterRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.utils.errWriter.WriteError(w, err)
+		return
+	}
+
+	if err := h.utils.validator.Struct(req); err != nil {
+		h.utils.validationErrWriter.WriteValidationError(w, err)
+		return
+	}
+
+	user, err := h.authUC.Registration(r.Context(), req)
+	if err != nil {
+		h.utils.errWriter.WriteError(w, err)
+		return
+	}
+
+	respond.JSON(w, http.StatusCreated, user)
 }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"os"
 
 	"drunk-order/config"
@@ -63,10 +64,20 @@ func main() {
 		}
 		err = m.Force(n)
 	case "fresh":
-		if err = m.Down(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
-			log.Fatalf("down: %v", err)
+		if err = m.Drop(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+			log.Fatalf("drop: %v", err)
 		}
-		if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		_, err = m.Close()
+		if err != nil {
+			slog.Warn("first migration close error", "err", err)
+		}
+		m2, err := migrate.NewWithSourceInstance("iofs", src, dbURL)
+		if err != nil {
+			log.Fatalf("migrate re-init: %v", err)
+		}
+		defer func() { m2.Close() }()
+
+		if err := m2.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 			log.Fatalf("up: %v", err)
 		}
 	default:

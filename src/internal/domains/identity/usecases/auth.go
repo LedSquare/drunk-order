@@ -104,3 +104,32 @@ func (a *Auth) HandleTelegramCallback(
 
 	return &dto.TelegramCallbackResponse{UserID: userID}, nil
 }
+
+func (a *Auth) Registration(ctx context.Context, r *dto.RegisterRequest) (*dto.RegisterResponse, error) {
+	emailVO, err := vo.NewEmailVO(r.Email)
+	if err != nil {
+		return nil, domainErrs.New(err, "identity.email.is_invalid", 400, nil, nil)
+	}
+	exists, err := a.userRepo.EmailIsVerified(ctx, emailVO)
+	if err != nil {
+		return nil, err
+	}
+	if exists {
+		return nil, domainErrs.New(err, "identity.email.already_taken", 409, nil, nil)
+	}
+
+	passVO, err := vo.NewPasswordHash(r.Pass)
+	if err != nil {
+		return nil, err
+	}
+
+	user := &models.User{
+		ID:           uuid.NewV7().String(),
+		Name:         r.Name,
+		Email:        emailVO,
+		PasswordHash: passVO,
+	}
+	a.userRepo.Save(ctx, user)
+
+	return &dto.RegisterResponse{UserID: user.ID}, nil
+}

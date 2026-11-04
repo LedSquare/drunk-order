@@ -14,6 +14,8 @@ type Deps struct {
 // поэтому пути здесь относительные.
 func V1(d *Deps) app.RouteRegistrar {
 	return func(r chi.Router) {
+		r.Post("/register", d.Auth.Registration)
+
 		r.Route("/auth", func(r chi.Router) {
 			r.Get("/tg", d.Auth.GenerateTelegramAuthUrl)
 			r.Get("/callback/tg", d.Auth.TelegramCallback)

@@ -66,10 +66,6 @@ func (c *InMemory[K, V]) Get(ctx context.Context, key K) (V, bool) {
 	return v.value, true
 }
 
-func (c *InMemory[K, V]) Keys(ctx context.Context) map[K]entry[V] {
-	return c.data
-}
-
 func GetTyped[T any](ctx context.Context, c Cache[string, any], key string) (T, bool, error) {
 	var zero T
 

@@ -16,7 +16,6 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	// Домены приложения - добавлять сюда
 	err := app.Run(ctx, identity.Provider)
 	if err != nil {
 		tmpLog.Error("app stopped with error", "err", err)

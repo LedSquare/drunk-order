@@ -17,6 +17,8 @@ import (
 
 var _ repositories.UserRepository = (*User)(nil)
 
+var UsersTable string = "users"
+
 type User struct {
 	pool *pgxpool.Pool
 }
@@ -65,7 +67,7 @@ func (u *User) FindByID(ctx context.Context, userID string) (*models.User, error
 	ex := pgdb.Resolve(ctx, u.pool)
 	row := ex.QueryRow(ctx,
 		`
-		SELECT id name, role, password_hash, email, phone, created_at, updated_at
+		SELECT id, name, role, password_hash, email, phone, created_at, updated_at, verified_at
 		FROM users
 		WHERE id = $1
 		LIMIT 1;
@@ -78,6 +80,22 @@ func (u *User) FindByID(ctx context.Context, userID string) (*models.User, error
 	}
 
 	return user, nil
+}
+
+func (u *User) EmailIsVerified(ctx context.Context, email vo.Login) (bool, error) {
+	ex := pgdb.Resolve(ctx, u.pool)
+	var exists bool
+	row := ex.QueryRow(ctx,
+		`
+		SELECT EXISTS (SELECT 1 FROM users WHERE email = $1 AND verified_at is not null) AS verified;
+		`,
+		email.String(),
+	)
+	if err := row.Scan(&exists); err != nil {
+		return false, err
+	}
+
+	return exists, nil
 }
 
 // scanUser разбирает строку users в доменную модель.
@@ -93,9 +111,10 @@ func scanUser(row pgx.Row) (*models.User, error) {
 		phone        *vo.Phone
 		createdAt    time.Time
 		updatedAt    time.Time
+		verifiedAt   time.Time
 	)
 
-	err := row.Scan(&id, &name, &role, &passwordHash, &email, &phone, &createdAt, &updatedAt)
+	err := row.Scan(&id, &name, &role, &passwordHash, &email, &phone, &createdAt, &updatedAt, &verifiedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -107,6 +126,7 @@ func scanUser(row pgx.Row) (*models.User, error) {
 		PasswordHash: passwordHash,
 		CreatedAt:    createdAt,
 		UpdatedAt:    updatedAt,
+		VerifiedAt:   verifiedAt,
 	}
 
 	if email != nil {

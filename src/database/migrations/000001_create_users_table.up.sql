@@ -7,5 +7,6 @@ CREATE TABLE
         email text UNIQUE,
         phone text UNIQUE,
         created_at timestamptz NOT NULL DEFAULT now (),
-        updated_at timestamptz NOT NULL DEFAULT now ()
+        updated_at timestamptz NOT NULL DEFAULT now (),
+        verified_at timestamptz NULL
     )

@@ -10,7 +10,6 @@ type Cache[K comparable, V any] interface {
 	Get(ctx context.Context, key K) (V, bool)
 	Has(ctx context.Context, key K) bool
 	Delete(ctx context.Context, key K) bool
-	Keys(context.Context) map[K]V
 	Flush()
 	Close()
 }

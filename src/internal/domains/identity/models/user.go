@@ -19,6 +19,7 @@ type User struct {
 	Phone        vo.Login
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	VerifiedAt   time.Time
 	AuthProvider *AuthProvider
 }
 

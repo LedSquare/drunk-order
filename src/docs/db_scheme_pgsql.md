@@ -13,6 +13,7 @@
 |`phone`|`text`|`NULL`, `UNIQUE`|`NULL`, если телефон не задан|
 |`created_at`|`timestamptz`|`NOT NULL DEFAULT now()`|UTC|
 |`updated_at`|`timestamptz`|`NOT NULL DEFAULT now()`|UTC, обновляется триггером/ORM|
+|`verified_at`|`timestamptz`|`NULL DEFAULT NULL`|UTC, обновляется при верификации
 
 **Индексы/ограничения:**
 

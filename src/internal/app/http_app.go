@@ -24,6 +24,7 @@ type app struct {
 	httpServer *http.Server
 }
 
+// domains - Добавление callback доменов
 func Run(ctx context.Context, domains ...DomainFactory) error {
 	cfg, err := config.Load()
 	if err != nil {
