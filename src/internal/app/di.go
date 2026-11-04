@@ -77,8 +77,7 @@ func (c *container) mountDomains() {
 	})
 }
 
-// logRoutes печатает итоговое дерево роутов из chi — дешевле, чем
-// искать опечатку в пути по 404 в проде.
+// logRoutes печатает итоговое дерево роутов из chi
 func (c *container) logRoutes() {
 	_ = chi.Walk(
 		c.router,
