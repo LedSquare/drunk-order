@@ -9,4 +9,6 @@ CREATE TABLE
         created_at timestamptz NOT NULL DEFAULT now (),
         updated_at timestamptz NOT NULL DEFAULT now (),
         verified_at timestamptz NULL
-    )
+    );
+
+CREATE INDEX users_email_idx ON users (email);

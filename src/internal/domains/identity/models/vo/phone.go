@@ -1,7 +1,6 @@
 package vo
 
 import (
-	"database/sql"
 	"fmt"
 	"strings"
 )
@@ -16,8 +15,6 @@ const (
 	ruTrunkPrefix   = "8"
 	ruNationalDigit = 10
 )
-
-var _ sql.Scanner = (*Phone)(nil)
 
 // Phone — логин в виде телефона. Хранится всегда в E.164 (+79991234567),
 // поэтому одинаковые номера, введённые по-разному, получают один и тот же вид.
@@ -39,13 +36,12 @@ func NewPhone(raw string) (Phone, error) {
 	return Phone{value: normalized}, nil
 }
 
-// Пустая строка даёт пустой VO — телефон в схеме nullable.
-func PhoneFromDB(raw string) (Phone, error) {
+func NewPhoneFromDB(raw string) Phone {
 	if raw == "" {
-		return Phone{}, nil
+		return Phone{}
 	}
 
-	return NewPhone(raw)
+	return Phone{value: raw}
 }
 
 func (p Phone) Value() string {
@@ -58,24 +54,6 @@ func (p Phone) String() string {
 
 func (p Phone) IsZero() bool {
 	return p.value == ""
-}
-
-// Scan реализует sql.Scanner и нормализует значение из БД:
-// строки, записанные до нормализации, тоже приходят в единый вид.
-func (p *Phone) Scan(src any) error {
-	raw, err := scanString(src)
-	if err != nil {
-		return err
-	}
-
-	parsed, err := PhoneFromDB(raw)
-	if err != nil {
-		return fmt.Errorf("vo: phone scan: %w", err)
-	}
-
-	*p = parsed
-
-	return nil
 }
 
 // Приводит номер к виду +<код страны><национальный номер>.

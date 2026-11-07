@@ -7,7 +7,8 @@ import (
 	"drunk-order/internal/app"
 	domaincfg "drunk-order/internal/domains/identity/config"
 	"drunk-order/internal/domains/identity/infrastructure/adapters/telegram"
-	"drunk-order/internal/domains/identity/infrastructure/repositories/postgres"
+	"drunk-order/internal/domains/identity/infrastructure/repositories/postgres/authproivder"
+	"drunk-order/internal/domains/identity/infrastructure/repositories/postgres/user"
 	"drunk-order/internal/domains/identity/transport/http/handlers"
 	"drunk-order/internal/domains/identity/transport/http/routes"
 	"drunk-order/internal/domains/identity/usecases"
@@ -29,8 +30,8 @@ func Provider(ctx context.Context, infra *app.Infrastructure) (app.DomainContain
 	//------------------
 	// Создание репозиториев
 	//------------------
-	userRepo := postgres.NewUser(infra.Pgx)
-	authProivderRepo := postgres.NewAuthProvider(infra.Pgx)
+	userRepo := user.NewUser(infra.Pgx)
+	authProivderRepo := authprovider.NewAuthProvider(infra.Pgx)
 	uow := dbpostgres.NewUoW(infra.Pgx)
 
 	//------------------

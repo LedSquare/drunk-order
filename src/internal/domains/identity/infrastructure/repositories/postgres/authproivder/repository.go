@@ -1,4 +1,4 @@
-package postgres
+package authprovider
 
 import (
 	"context"

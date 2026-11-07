@@ -76,9 +76,9 @@ func (a *Auth) HandleTelegramCallback(
 
 		saved, err := a.userRepo.Save(ctx, &models.User{
 			ID:    uuid.NewV7().String(),
-			Name:  tu.Name,
+			Name:  vo.New(vo.Name(tu.Name)),
 			Role:  models.RoleUser,
-			Phone: phone,
+			Phone: vo.New(phone),
 		})
 		if err != nil {
 			return fmt.Errorf("save user: %w", err)
@@ -110,6 +110,7 @@ func (a *Auth) Registration(ctx context.Context, r *dto.RegisterRequest) (*dto.R
 	if err != nil {
 		return nil, domainErrs.New(err, "identity.email.is_invalid", 400, nil, nil)
 	}
+
 	exists, err := a.userRepo.EmailIsVerified(ctx, emailVO)
 	if err != nil {
 		return nil, err
@@ -123,13 +124,23 @@ func (a *Auth) Registration(ctx context.Context, r *dto.RegisterRequest) (*dto.R
 		return nil, err
 	}
 
-	user := &models.User{
-		ID:           uuid.NewV7().String(),
-		Name:         r.Name,
-		Email:        emailVO,
-		PasswordHash: passVO,
+	user, err := a.userRepo.FindByEmail(ctx, emailVO)
+	if err != nil {
+		return nil, err
 	}
-	a.userRepo.Save(ctx, user)
+	if user == nil {
+		user = &models.User{ID: uuid.NewV7().String()}
+	}
+
+	user.Name = vo.New(vo.Name(r.Name))
+	user.Role = models.RoleUser
+	user.Email = vo.New(emailVO)
+	user.PasswordHash = vo.New(*passVO)
+
+	user, err = a.userRepo.Save(ctx, user)
+	if err != nil {
+		return nil, err
+	}
 
 	return &dto.RegisterResponse{UserID: user.ID}, nil
 }

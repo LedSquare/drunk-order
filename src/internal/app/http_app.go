@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"drunk-order/config"
+	identityErrors "drunk-order/internal/domains/identity/errors"
 	pkgErrors "drunk-order/pkg/errors"
 )
 
@@ -48,6 +49,9 @@ func Run(ctx context.Context, domains ...DomainFactory) error {
 	}
 	container.mountDomains()
 	container.logRoutes()
+
+	// Регистрация мапы с кодами ошибок
+	pkgErrors.Register(cfg.App, identityErrors.GetDict())
 
 	serv := newServer(cfg.HTTP, router)
 

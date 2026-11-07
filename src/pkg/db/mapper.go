@@ -1,17 +1,17 @@
 package db
 
-func NullIfEmpty(v string) *string {
-	if v == "" {
-		return nil
-	}
+import "database/sql"
 
-	return &v
+func ToNullString(s string) sql.NullString {
+	if s == "" {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: s, Valid: true}
 }
 
-func EmptyIfNull(v *string) string {
-	if v == nil {
+func FromNullString(ns sql.NullString) string {
+	if !ns.Valid {
 		return ""
 	}
-
-	return *v
+	return ns.String
 }
