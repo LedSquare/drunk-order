@@ -3,6 +3,8 @@ package usecases
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"time"
 	"uuid"
 
 	domainErrs "drunk-order/internal/domains/identity/errors"
@@ -10,15 +12,18 @@ import (
 	"drunk-order/internal/domains/identity/models/vo"
 	"drunk-order/internal/domains/identity/transport/http/dto"
 	"drunk-order/internal/domains/identity/usecases/ports/providers/telegram"
+	"drunk-order/internal/domains/identity/usecases/ports/providers/verifycode"
 	"drunk-order/internal/domains/identity/usecases/ports/repositories"
 	"drunk-order/pkg/db"
 )
 
 type Auth struct {
-	provider telegram.Provider
-	userRepo repositories.UserRepository
-	authRepo repositories.AuthProviderRepository
-	uow      db.UnitOfWork
+	provider    telegram.Provider
+	userRepo    repositories.UserRepository
+	authRepo    repositories.AuthProviderRepository
+	uow         db.UnitOfWork
+	verifycoder verifycode.Verifier
+	deps        *Deps
 }
 
 func NewAuth(
@@ -26,12 +31,16 @@ func NewAuth(
 	ur repositories.UserRepository,
 	apr repositories.AuthProviderRepository,
 	uow db.UnitOfWork,
+	vc verifycode.Verifier,
+	deps *Deps,
 ) *Auth {
 	return &Auth{
-		provider: p,
-		userRepo: ur,
-		authRepo: apr,
-		uow:      uow,
+		provider:    p,
+		userRepo:    ur,
+		authRepo:    apr,
+		uow:         uow,
+		verifycoder: vc,
+		deps:        deps,
 	}
 }
 
@@ -142,5 +151,44 @@ func (a *Auth) Registration(ctx context.Context, r *dto.RegisterRequest) (*dto.R
 		return nil, err
 	}
 
-	return &dto.RegisterResponse{UserID: user.ID}, nil
+	code := a.verifycoder.Generate()
+	err = a.verifycoder.Send(code, user.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	resp := &dto.RegisterResponse{UserID: user.ID}
+	if a.deps.Cfg.App.Debug {
+		resp.Code = code
+	}
+
+	return resp, nil
+}
+
+func (a *Auth) VerifyCode(ctx context.Context, r *dto.VerifyCodeRequest) (*dto.VerifyCodeResponse, error) {
+	user, err := a.userRepo.FindByID(ctx, r.UserID)
+	if user == nil {
+		return nil, domainErrs.New(err, "identity.user.not_found", http.StatusNotFound, nil, nil)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	if err := a.uow.Do(ctx, func(ctx context.Context) error {
+		if err = a.verifycoder.Verify(r.Code, r.UserID); err != nil {
+			return err
+		}
+
+		user.VerifiedAt = time.Now()
+		user, err = a.userRepo.Save(ctx, user)
+		if err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	return &dto.VerifyCodeResponse{}, nil
 }
