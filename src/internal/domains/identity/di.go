@@ -7,6 +7,7 @@ import (
 	"drunk-order/internal/app"
 	domaincfg "drunk-order/internal/domains/identity/config"
 	"drunk-order/internal/domains/identity/infrastructure/adapters/telegram"
+	"drunk-order/internal/domains/identity/infrastructure/adapters/verifycode"
 	"drunk-order/internal/domains/identity/infrastructure/repositories/postgres/authproivder"
 	"drunk-order/internal/domains/identity/infrastructure/repositories/postgres/user"
 	"drunk-order/internal/domains/identity/transport/http/handlers"
@@ -52,7 +53,9 @@ func Provider(ctx context.Context, infra *app.Infrastructure) (app.DomainContain
 	// Создание usecases
 	//------------------
 	tp := telegram.NewAdapter(infra.Cfg.App, cfg, c)
-	authUC := usecases.NewAuth(tp, userRepo, authProivderRepo, uow)
+	lcv := verifycode.NewLogAdapter()
+	deps := &usecases.Deps{Cfg: infra.Cfg}
+	authUC := usecases.NewAuth(tp, userRepo, authProivderRepo, uow, lcv, deps)
 
 	return &IdentityContainer{
 		authHandler: handlers.NewAuthHandler(shared, authUC),

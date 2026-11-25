@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"drunk-order/internal/domains/identity/models"
 	"drunk-order/internal/domains/identity/models/vo"
@@ -28,6 +29,7 @@ func NewUser(pool *pgxpool.Pool) *User {
 func (r *User) Save(ctx context.Context, u *models.User) (*models.User, error) {
 	ex := pgdb.Resolve(ctx, r.pool)
 	ur := fromModel(u)
+	slog.Info("user", ur)
 	row := ex.QueryRow(ctx,
 		`
 		INSERT INTO users (id, name, role, password_hash, email, phone, verified_at)

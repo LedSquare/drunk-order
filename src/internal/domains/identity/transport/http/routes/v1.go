@@ -19,6 +19,7 @@ func V1(d *Deps) app.RouteRegistrar {
 		r.Route("/auth", func(r chi.Router) {
 			r.Get("/tg", d.Auth.GenerateTelegramAuthUrl)
 			r.Get("/callback/tg", d.Auth.TelegramCallback)
+			r.Post("/verify-code", d.Auth.VerifyCode)
 		})
 	}
 }

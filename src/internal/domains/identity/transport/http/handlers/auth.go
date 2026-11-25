@@ -65,7 +65,7 @@ func (h *AuthHandler) TelegramCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Registration(w http.ResponseWriter, r *http.Request) {
-	var req *dto.RegisterRequest
+	var req dto.RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		h.utils.errWriter.WriteError(w, err)
 		return
@@ -76,11 +76,32 @@ func (h *AuthHandler) Registration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.authUC.Registration(r.Context(), req)
+	user, err := h.authUC.Registration(r.Context(), &req)
 	if err != nil {
 		h.utils.errWriter.WriteError(w, err)
 		return
 	}
 
 	respond.JSON(w, http.StatusCreated, user)
+}
+
+func (h *AuthHandler) VerifyCode(w http.ResponseWriter, r *http.Request) {
+	var req *dto.VerifyCodeRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.utils.errWriter.WriteError(w, err)
+		return
+	}
+
+	if err := h.utils.validator.Struct(req); err != nil {
+		h.utils.validationErrWriter.WriteValidationError(w, err)
+		return
+	}
+
+	_, err := h.authUC.VerifyCode(r.Context(), req)
+	if err != nil {
+		h.utils.errWriter.WriteError(w, err)
+		return
+	}
+
+	respond.NoContent(w)
 }

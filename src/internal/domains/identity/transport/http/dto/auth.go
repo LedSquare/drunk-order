@@ -23,4 +23,16 @@ type RegisterRequest struct {
 
 type RegisterResponse struct {
 	UserID string `json:"user_id"`
+	// only debug mode !
+	Code string `json:"code"`
 }
+
+// ------
+// Верификация кода
+// ------
+type VerifyCodeRequest struct {
+	UserID string `json:"user_id" validate:"required"`
+	Code   string `json:"code" validate:"required,min=6,max=6"`
+}
+
+type VerifyCodeResponse struct{}

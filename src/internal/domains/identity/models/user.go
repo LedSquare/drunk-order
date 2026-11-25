@@ -15,7 +15,7 @@ type User struct {
 	Phone        vo.Nullable[vo.Phone]
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
-	VerifiedAt   *time.Time
+	VerifiedAt   time.Time
 	AuthProvider *AuthProvider
 }
 

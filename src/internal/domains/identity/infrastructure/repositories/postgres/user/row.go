@@ -1,24 +1,24 @@
 package user
 
 import (
-	"database/sql"
 	"time"
 
 	"drunk-order/internal/domains/identity/models"
 	"drunk-order/internal/domains/identity/models/vo"
-	"drunk-order/pkg/db"
+	db "drunk-order/pkg/db/postgres"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type userRow struct {
 	ID           string
-	Name         sql.NullString
+	Name         pgtype.Text
 	Role         string
-	PasswordHash sql.NullString
-	Email        sql.NullString
-	Phone        sql.NullString
+	PasswordHash pgtype.Text
+	Email        pgtype.Text
+	Phone        pgtype.Text
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
-	VerifiedAt   *time.Time
+	VerifiedAt   pgtype.Timestamptz
 }
 
 func fromModel(u *models.User) *userRow {
@@ -31,7 +31,7 @@ func fromModel(u *models.User) *userRow {
 		Phone:        db.ToNullString(u.Phone.String()),
 		CreatedAt:    u.CreatedAt,
 		UpdatedAt:    u.UpdatedAt,
-		VerifiedAt:   u.VerifiedAt,
+		VerifiedAt:   pgtype.Timestamptz{Time: u.VerifiedAt, Valid: !u.VerifiedAt.IsZero()},
 	}
 }
 
@@ -45,7 +45,7 @@ func (ur *userRow) toModel() *models.User {
 		Phone:        vo.New(vo.NewPhoneFromDB(db.FromNullString(ur.Phone))),
 		CreatedAt:    ur.CreatedAt,
 		UpdatedAt:    ur.UpdatedAt,
-		VerifiedAt:   ur.VerifiedAt,
+		VerifiedAt:   ur.VerifiedAt.Time,
 	}
 }
 
